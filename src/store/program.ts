@@ -1,0 +1,146 @@
+import { useMemo } from "react";
+import { create } from "zustand";
+import { createJSONStorage, persist } from "zustand/middleware";
+import { DEFAULT_PROGRAM } from "@/data/program";
+import { EXERCISE_MAP } from "@/data/library";
+import type { Block, Exercise, Prescription, Program, Weekday } from "@/data/types";
+
+export interface ProgramData {
+  program: Program;
+  /** Foydalanuvchi qo'shgan mashqlar */
+  customExercises: Record<string, Exercise>;
+}
+
+interface ProgramStore extends ProgramData {
+  setRounds: (wd: Weekday, blockId: string, rounds: number) => void;
+  /** Blokdagi aylanish/setlar orasidagi dam (soniya) */
+  setRest: (wd: Weekday, blockId: string, seconds: number) => void;
+  updateItem: (wd: Weekday, blockId: string, index: number, patch: Partial<Prescription>) => void;
+  replaceItem: (wd: Weekday, blockId: string, index: number, p: Prescription) => void;
+  addItem: (wd: Weekday, blockId: string, p: Prescription) => void;
+  removeItem: (wd: Weekday, blockId: string, index: number) => void;
+  moveItem: (wd: Weekday, blockId: string, index: number, dir: -1 | 1) => void;
+  addCustomExercise: (e: Exercise) => void;
+  resetProgram: () => void;
+  replaceAll: (data: ProgramData) => void;
+}
+
+const clone = <T,>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
+
+export const TRISET_REST_SEC = 120;
+
+/** v7 migratsiyasi: triset bloklarida dam 2 daqiqa; eslatma (UI'da tahrirlanmaydi) standart dasturdagisiga yangilanadi. */
+export function withTrisetRest(program: Program): Program {
+  const out = clone(program);
+  for (const wd of Object.keys(out) as unknown as Weekday[]) {
+    const defaults = DEFAULT_PROGRAM[wd]?.blocks ?? [];
+    out[wd].blocks = out[wd].blocks.map((b) => {
+      if (b.kind !== "triset") return b;
+      const note = defaults.find((d) => d.id === b.id)?.note ?? b.note;
+      return { ...b, restSeconds: TRISET_REST_SEC, ...(note ? { note } : {}) };
+    });
+  }
+  return out;
+}
+
+function editBlock(
+  program: Program,
+  wd: Weekday,
+  blockId: string,
+  fn: (items: Prescription[], block: Block) => Partial<Block> | void,
+): Program {
+  const day = program[wd];
+  return {
+    ...program,
+    [wd]: {
+      ...day,
+      blocks: day.blocks.map((b) => {
+        if (b.id !== blockId) return b;
+        const items = [...b.items];
+        const patch = fn(items, b) ?? {};
+        return { ...b, items, ...patch };
+      }),
+    },
+  };
+}
+
+export const useProgram = create<ProgramStore>()(
+  persist(
+    (set) => ({
+      program: clone(DEFAULT_PROGRAM),
+      customExercises: {},
+      setRounds: (wd, blockId, rounds) =>
+        set((s) => ({
+          program: editBlock(s.program, wd, blockId, () => ({ rounds: Math.max(1, Math.min(10, rounds)) })),
+        })),
+      setRest: (wd, blockId, seconds) =>
+        set((s) => ({
+          program: editBlock(s.program, wd, blockId, () => ({ restSeconds: Math.max(15, Math.min(300, seconds)) })),
+        })),
+      updateItem: (wd, blockId, index, patch) =>
+        set((s) => ({
+          program: editBlock(s.program, wd, blockId, (items) => {
+            items[index] = { ...items[index], ...patch };
+          }),
+        })),
+      replaceItem: (wd, blockId, index, p) =>
+        set((s) => ({
+          program: editBlock(s.program, wd, blockId, (items) => {
+            items[index] = p;
+          }),
+        })),
+      addItem: (wd, blockId, p) =>
+        set((s) => ({
+          program: editBlock(s.program, wd, blockId, (items) => {
+            items.push(p);
+          }),
+        })),
+      removeItem: (wd, blockId, index) =>
+        set((s) => ({
+          program: editBlock(s.program, wd, blockId, (items) => {
+            items.splice(index, 1);
+          }),
+        })),
+      moveItem: (wd, blockId, index, dir) =>
+        set((s) => ({
+          program: editBlock(s.program, wd, blockId, (items) => {
+            const j = index + dir;
+            if (j < 0 || j >= items.length) return;
+            [items[index], items[j]] = [items[j], items[index]];
+          }),
+        })),
+      addCustomExercise: (e) => set((s) => ({ customExercises: { ...s.customExercises, [e.id]: e } })),
+      resetProgram: () => set({ program: clone(DEFAULT_PROGRAM) }),
+      replaceAll: (data) => set({ program: data.program, customExercises: data.customExercises ?? {} }),
+    }),
+    {
+      name: "kuch-program",
+      // v4: standart mashqlar olib tashlandi (dasturni foydalanuvchi beradi).
+      // Eski nusxa yangi (bo'sh) standart dasturga almashtiriladi, foydalanuvchi o'zi yaratgan mashqlar saqlanadi.
+      // v5: Dushanba — foydalanuvchining "Push" dasturi.
+      // v6: Chorshanba — foydalanuvchining "Oyoq + qorin" dasturi (sovushsiz).
+      // v7: har triset aylanasidan keyin 2 daqiqa dam (mashqlar va boshqa tahrirlar saqlanadi).
+      version: 7,
+      migrate: (persisted, version) => {
+        const s = (persisted ?? {}) as Partial<ProgramData>;
+        if (version < 6) return { program: clone(DEFAULT_PROGRAM), customExercises: s.customExercises ?? {} };
+        if (version < 7 && s.program) return { ...s, program: withTrisetRest(s.program) } as ProgramData;
+        return s as ProgramData;
+      },
+      storage: createJSONStorage(() => localStorage),
+      skipHydration: true,
+      partialize: (s) => ({ program: s.program, customExercises: s.customExercises }),
+    },
+  ),
+);
+
+/** Kutubxona + foydalanuvchi mashqlari bo'yicha qidirish. */
+export function lookupWith(custom: Record<string, Exercise>) {
+  return (id: string): Exercise | undefined => custom[id] ?? EXERCISE_MAP[id];
+}
+
+/** Hook: joriy lookup funksiyasi (foydalanuvchi mashqlari bilan). */
+export function useLookup() {
+  const custom = useProgram((s) => s.customExercises);
+  return useMemo(() => lookupWith(custom), [custom]);
+}

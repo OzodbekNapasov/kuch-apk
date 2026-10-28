@@ -1,0 +1,44 @@
+import type { YouTubeRef } from "@/lib/youtube";
+
+/**
+ * Mashq ko'rinishi uchun qisqa (asosan 10–30 s) YouTube demo videolari — ovozsiz, cheksiz takrorlanadi.
+ * Har biri YouTube qidiruvi orqali topilgan, oEmbed bilan tekshirilgan (mavjud, embed ruxsat etilgan, 16:9)
+ * va kadrlari ko'zdan kechirilgan (2026-10-28). ID'larni o'ylab topmang: yangi mashq uchun ham shu tartibda qo'shiladi.
+ * Izohda: kanal · video nomi.
+ */
+export const EXERCISE_VIDEOS: Record<string, YouTubeRef> = {
+  // ── Dushanba: qizish ──
+  "march-or-light-jumps": { id: "Ac8M_Osjy6s" }, // A Pocket Full of Exercise · Marching in Place
+  "shoulder-rolls-arm-swings": { id: "X7NtgY9kCCM" }, // Rehab My Patient · Shoulder rolls
+  "easy-pushup": { id: "EOf3cGIQpA4" }, // Leap Fitness · Wall Push-Ups
+  "band-warmup-pulls": { id: "hfdWgmfNLXw" }, // Power Systems · Strength band pull apart
+  // ── Dushanba: asosiy ──
+  "dumbbell-floor-press": { id: "T0Y3OBF1bNI" }, // PureGym · Dumbbell Floor Press
+  pushup: { id: "Env8gAr_QnE" }, // PureGym · Press Ups
+  "dumbbell-floor-fly": { id: "bgC53-J-6gA" }, // PureGym · Dumbbell Floor Fly
+  "dumbbell-shoulder-press": { id: "aI2hGzsAMXs" }, // PureGym · Dumbbell Shoulder Press
+  "lateral-raise": { id: "z-kOn7flIZg" }, // PureGym · Lateral Raises
+  "band-face-pull": { id: "toHfpKStJ48" }, // Onnit · Banded Face Pull
+  "one-arm-overhead-extension": { id: "lUKXtm-i21U" }, // OPEX · Single Arm DB Overhead Tricep Extension
+  "band-triceps-pushdown": { id: "p1pmKGJgcr0" }, // Dale Dymkoski · Resistance Band Tricep Pushdown
+  "close-grip-pushup": { id: "VKEbp4SUKmg" }, // PureGym · Tricep Press Up
+  "band-chest-press": { id: "9NGo4lZd65o" }, // RADCENTRE · Banded Chest Press
+  "slow-negative-pushup": { id: "otG1M7Xl64I" }, // Bulldog Gear · Negative Push-Up
+  // ── Chorshanba: qizish ──
+  "high-knees-march": { id: "cSb5OP2cNYY" }, // Fitness Fit-Natics · Marching or High Knees
+  "air-squat-warmup": { id: "l83R5PblSMA" }, // PureGym · Bodyweight squat
+  "lower-body-joint-rotations": { id: "9WijvBkWGEo" }, // Fit For Keeps · Hip Circles
+  // ── Chorshanba: asosiy va trisetlar ──
+  "dumbbell-squat": { id: "OtOayZUX370" }, // Atomic Athlete · Dumbbell Front Squat
+  "dumbbell-romanian-deadlift": { id: "xAL7lHwj30E" }, // Onnit Academy · Dumbbell Romanian Deadlift
+  "dumbbell-calf-raise": { id: "hPA98_r-6e4" }, // Horton Barbell · Standing DB Calf Raises
+  "reverse-lunge": { id: "xrPteyQLGAo" }, // PureGym · Reverse Lunge
+  "dumbbell-glute-bridge": { id: "cruqsnAyU6A" }, // PureGym · Glute Bridge With A Dumbbell
+  "air-squat": { id: "l83R5PblSMA" }, // PureGym · Bodyweight squat
+  "band-kickback": { id: "pdP0uJXvc44" }, // OPEX · Standing Banded Kickback
+  "single-leg-calf-raise": { id: "IphGZ8OlfYg" }, // PureGym · Single Leg Calf Raise
+  "wall-sit": { id: "6Li55TURhVg" }, // PureGym · Wall Sit
+  plank: { id: "q4rDeHYMcIg" }, // PureGym · Plank
+  "lying-knee-tuck": { id: "Xz_IntYGGrs" }, // Formidable S&C · Lying Knee Tuck
+  "bicycle-crunch": { id: "wnuLak2onoA" }, // PureGym · Bicycle crunch
+};

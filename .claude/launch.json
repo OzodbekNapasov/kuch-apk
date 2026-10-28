@@ -1,0 +1,7 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "kuch-static", "runtimeExecutable": "node", "runtimeArgs": ["scripts/serve-out.mjs"], "port": 3000 },
+    { "name": "kuch-dev", "runtimeExecutable": "npx", "runtimeArgs": ["next", "dev", "-p", "3001"], "port": 3001 }
+  ]
+}

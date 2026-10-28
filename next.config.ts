@@ -1,9 +1,10 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
-  cacheComponents: true,
-  partialPrefetching: true,
+  // To'liq statik eksport: server yo'q, hamma narsa localStorage'da.
+  // Offline (PWA) uchun `out/` papkasi service worker tomonidan to'liq precache qilinadi.
+  output: "export",
+  images: { unoptimized: true },
   turbopack: {
     rules: {
       "*.css": {
