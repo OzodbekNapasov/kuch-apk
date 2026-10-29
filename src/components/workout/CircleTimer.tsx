@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 
 /** Faqat shu komponentni qayta chizadigan "hozirgi vaqt" (250 ms) — qolgan UI qayta renderlanmaydi. */
 export function useNow(intervalMs = 250, active = true): number {
@@ -13,10 +13,26 @@ export function useNow(intervalMs = 250, active = true): number {
   return now;
 }
 
-const R = 88;
+const R = 90; // progress halqasi
 const C = 2 * Math.PI * R;
+const TICKS = 60;
 
-/** Katta doira shaklidagi orqaga sanovchi taymer. Qolgan vaqt Date.now() asosida hisoblanadi. */
+const fmt = (sec: number) => {
+  const mm = Math.floor(sec / 60);
+  const ss = sec % 60;
+  return mm > 0 ? `${mm}:${String(ss).padStart(2, "0")}` : String(ss);
+};
+
+/** Doira ustidagi nuqta (0° — tepada, soat strelkasi bo'yicha). */
+const polar = (deg: number, r: number) => {
+  const a = (deg * Math.PI) / 180;
+  return [100 + r * Math.sin(a), 100 - r * Math.cos(a)] as const;
+};
+
+/**
+ * Sekundomer uslubidagi orqaga sanovchi taymer: ingichka halqa, 60 ta belgi (qolgan vaqt — rangli),
+ * progress uchida tutqich, markazda raqamlar va "qoldi · jami". Qolgan vaqt Date.now() asosida hisoblanadi.
+ */
 export function CircleTimer({
   total,
   remainingAt,
@@ -37,11 +53,12 @@ export function CircleTimer({
   const rem = Math.max(0, remainingAt(now));
   const shown = Math.ceil(rem - 0.001);
   const frac = total > 0 ? Math.min(1, rem / total) : 0;
-  const mm = Math.floor(shown / 60);
-  const ss = shown % 60;
-  const text = mm > 0 ? `${mm}:${String(ss).padStart(2, "0")}` : String(ss);
+  const text = fmt(shown);
   const isUrgent = running && shown > 0 && shown <= 3;
-  const color = tone === "warn" || isUrgent ? "var(--warn)" : "var(--accent)";
+  const color = isUrgent ? "var(--danger)" : tone === "warn" ? "var(--warn)" : "var(--accent)";
+  const activeTicks = Math.ceil(frac * TICKS);
+  const [kx, ky] = polar(frac * 360, R);
+  const faceId = `timer-face-${useId().replace(/:/g, "")}`;
 
   return (
     <div
@@ -49,70 +66,88 @@ export function CircleTimer({
         compact ? "max-w-[min(64vw,240px)]" : "max-w-[min(82vw,340px)]"
       } short:max-w-[min(52vh,250px)] lowh:max-w-[240px] lg:max-w-[400px]`}
     >
-      {/* Glassmorphism fon nuri */}
-      <div
-        className="pointer-events-none absolute inset-4 rounded-full opacity-40 blur-2xl transition-all duration-500"
-        style={{
-          background: `radial-gradient(circle, ${isUrgent ? "rgba(251, 191, 36, 0.4)" : "rgba(34, 197, 94, 0.3)"} 0%, transparent 70%)`,
-        }}
-      />
+      <svg viewBox="0 0 200 200" className="h-full w-full overflow-visible" aria-hidden>
+        <defs>
+          <radialGradient id={faceId} cx="50%" cy="40%" r="60%">
+            <stop offset="0%" stopColor="var(--surface-2)" />
+            <stop offset="100%" stopColor="var(--bg)" />
+          </radialGradient>
+        </defs>
 
-      <svg viewBox="0 0 200 200" className="h-full w-full -rotate-90" aria-hidden>
-        {/* Ichki shaffof disk */}
-        <circle cx="100" cy="100" r={R} fill="rgba(18, 24, 34, 0.45)" />
+        {/* Yuz va tashqi trek */}
+        <circle cx="100" cy="100" r="96" fill={`url(#${faceId})`} />
+        <circle cx="100" cy="100" r={R} fill="none" stroke="var(--border)" strokeWidth="5" />
 
-        {/* Orqa fon aylanasi (Glass border) */}
-        <circle
-          cx="100"
-          cy="100"
-          r={R}
-          fill="none"
-          stroke="rgba(255, 255, 255, 0.08)"
-          strokeWidth="11"
-        />
+        {/* 60 ta belgi: qolgan vaqtga to'g'ri keladiganlari — rangli */}
+        {Array.from({ length: TICKS }, (_, i) => {
+          const major = i % 5 === 0;
+          const [x1, y1] = polar((i * 360) / TICKS, major ? 76 : 79);
+          const [x2, y2] = polar((i * 360) / TICKS, 83);
+          const active = i < activeTicks;
+          return (
+            <line
+              key={i}
+              x1={x1.toFixed(2)}
+              y1={y1.toFixed(2)}
+              x2={x2.toFixed(2)}
+              y2={y2.toFixed(2)}
+              stroke={active ? color : "var(--border)"}
+              strokeOpacity={active ? (major ? 0.95 : 0.55) : 1}
+              strokeWidth={major ? 2.2 : 1.3}
+              strokeLinecap="round"
+              style={{ transition: "stroke 300ms ease" }}
+            />
+          );
+        })}
 
-        {/* Faol taymer aylanasi (Neon Glow bilan) */}
+        {/* Progress yoyi (tepadan, soat strelkasi bo'yicha) */}
         <circle
           cx="100"
           cy="100"
           r={R}
           fill="none"
           stroke={color}
-          strokeWidth="11"
+          strokeWidth="5"
           strokeLinecap="round"
           strokeDasharray={C}
           strokeDashoffset={C * (1 - frac)}
-          style={{
-            transition: running ? "stroke-dashoffset 250ms linear, stroke 300ms ease" : undefined,
-            filter: `drop-shadow(0 0 ${isUrgent ? "10px" : "6px"} ${color})`,
-          }}
+          transform="rotate(-90 100 100)"
+          style={{ transition: running ? "stroke-dashoffset 250ms linear, stroke 300ms ease" : "stroke 300ms ease" }}
         />
+        {/* Tutqich — progress uchida */}
+        {frac > 0 && (
+          <g>
+            <circle cx={kx.toFixed(2)} cy={ky.toFixed(2)} r="6.5" fill={color} />
+            <circle cx={kx.toFixed(2)} cy={ky.toFixed(2)} r="2.6" fill="var(--bg)" />
+          </g>
+        )}
       </svg>
 
       <div
-        className="absolute inset-0 flex flex-col items-center justify-center select-none"
+        className="absolute inset-0 flex select-none flex-col items-center justify-center"
         role="timer"
         aria-label={`${label}: ${shown} soniya qoldi`}
       >
-        {/* Raqam animatsiyasi: har bir soniyada pop-in, oxirgi 3 soniyada urgent neon tebranish */}
+        <span className="text-[11px] font-semibold uppercase tracking-[0.2em] text-muted short:text-[10px]">{label}</span>
+        {/* Raqam: har soniyada yengil "pop", oxirgi 3 soniyada — qizil va tebranish */}
         <span
           key={shown}
-          className={`tabular font-extrabold leading-none ${
-            isUrgent ? "timer-digit-urgent text-warn" : running ? "timer-digit-active text-text" : "text-text"
+          className={`tabular my-1 font-extrabold leading-none tracking-tight ${
+            isUrgent ? "timer-digit-urgent" : running ? "timer-digit-active" : "opacity-70"
           }`}
           style={{
-            // Shrift doiraning o'z o'lchamiga bog'liq (cqw) — "1:08" ham halqa ichida qoladi; kamida 72px.
-            fontSize: text.length > 2 ? "max(72px, 30cqw)" : "max(72px, 40cqw)",
-            textShadow: isUrgent
-              ? "0 0 24px rgba(251, 191, 36, 0.6), 0 0 40px rgba(251, 191, 36, 0.3)"
-              : "0 0 20px rgba(34, 197, 94, 0.25)",
+            // Shrift doiraning o'z o'lchamiga bog'liq (cqw) — halqa ichida qoladi; kamida 72px.
+            fontSize: text.length > 2 ? "max(72px, 25cqw)" : "max(72px, 33cqw)",
+            color: isUrgent ? "var(--danger)" : "var(--text)",
           }}
         >
           {text}
         </span>
-        <span className="mt-2 text-sm font-semibold tracking-wider uppercase text-muted backdrop-blur-md px-3 py-0.5 rounded-full border border-white/10 bg-white/[0.04] short:mt-0 short:text-xs">
-          {label}
-        </span>
+        {total > 0 && (
+          <span className="tabular text-xs font-medium text-muted short:text-[10px]">
+            jami {fmt(Math.round(total))}
+          </span>
+        )}
       </div>
     </div>
   );
