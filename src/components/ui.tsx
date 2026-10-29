@@ -51,7 +51,8 @@ export function PageHeader({ title, subtitle, right }: { title: string; subtitle
 
 export function Page({ children }: { children: ReactNode }) {
   // Chap chekka yon menyu kengligiga bog'liq (globals.css: --sidebar-w, yig'ilganda kichrayadi)
-  return <main className="mx-auto w-full max-w-xl transition-[padding] duration-300 lg:max-w-6xl lg:pl-[var(--sidebar-w)] lg:pr-8">{children}</main>;
+  // Planshet va desktop'da brauzerning to'liq kengligi (faqat telefon kengligida ustun cheklanadi)
+  return <main className="mx-auto w-full max-w-xl transition-[padding] duration-300 md:max-w-none lg:pl-[var(--sidebar-w)] lg:pr-8">{children}</main>;
 }
 
 /** − qiymat + boshqaruvi */

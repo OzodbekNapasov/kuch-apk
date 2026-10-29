@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
-import { DEFAULT_PROGRAM, MIN_ROUNDS, TARGET_REPS } from "@/data/program";
+import { DEFAULT_PROGRAM, MIN_ROUNDS, STRAIGHT_REST_SEC, TARGET_REPS, TRISET_REST_SEC } from "@/data/program";
 import { EXERCISE_MAP } from "@/data/library";
 import { isEmptyDay, type Block, type Exercise, type Prescription, type Program, type Weekday } from "@/data/types";
 
@@ -27,7 +27,21 @@ interface ProgramStore extends ProgramData {
 
 const clone = <T,>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
 
-export const TRISET_REST_SEC = 120;
+export { TRISET_REST_SEC };
+
+/** v12 migratsiyasi: triset — 2 daqiqa, oddiy setlar — 1,5 daqiqa dam (qizish/sovushga tegilmaydi). */
+export function withRestTimes(program: Program): Program {
+  const out = { ...program };
+  for (const wd of Object.keys(out) as unknown as Weekday[]) {
+    out[wd] = {
+      ...out[wd],
+      blocks: out[wd].blocks.map((b) =>
+        b.kind === "triset" ? { ...b, restSeconds: TRISET_REST_SEC } : b.kind === "straight" ? { ...b, restSeconds: STRAIGHT_REST_SEC } : b,
+      ),
+    };
+  }
+  return out;
+}
 
 /** v11 migratsiyasi: har blokda kamida `min` set / aylana (ko'pi o'zgarmaydi). */
 export function withMinRounds(program: Program, min: number): Program {
@@ -163,7 +177,8 @@ export const useProgram = create<ProgramStore>()(
       // v9: foydalanuvchi so'rovi bilan barcha kunlardan qizish va sovush bloklari olib tashlandi.
       // v10: foydalanuvchi so'rovi bilan barcha takrorli mashqlar — 25 takror.
       // v11: foydalanuvchi so'rovi bilan har blokda kamida 4 set / aylana.
-      version: 11,
+      // v12: dam — triset 2 daqiqa, oddiy setlar 1,5 daqiqa (barcha bloklarda bir xil).
+      version: 12,
       migrate: (persisted, version) => {
         const s = (persisted ?? {}) as Partial<ProgramData>;
         if (version < 6 || !s.program) return { program: clone(DEFAULT_PROGRAM), customExercises: s.customExercises ?? {} };
@@ -173,6 +188,7 @@ export const useProgram = create<ProgramStore>()(
         if (version < 9) program = withoutWarmupCooldown(program);
         if (version < 10) program = withRepsTarget(program, TARGET_REPS);
         if (version < 11) program = withMinRounds(program, MIN_ROUNDS);
+        if (version < 12) program = withRestTimes(program);
         return { ...s, program } as ProgramData;
       },
       storage: createJSONStorage(() => localStorage),

@@ -80,11 +80,11 @@ describe("player", () => {
     let s = make();
     const r = indexOf(s, (st) => st.kind === "rest" && st.reason === "block" && st.blockId === "d1-s1");
     s = { ...run(s, { type: "start", now: T0 }), currentStepIndex: r, stepStartedAt: T0 };
-    // blok dami 120 + chap 30 + prepare 3 + o'ng 30 = 183 s
-    s = run(s, { type: "tick", now: T0 + 183_000 });
+    // blok dami 60 (blokning o'z dami) + chap 30 + prepare 3 + o'ng 30 = 123 s
+    s = run(s, { type: "tick", now: T0 + 123_000 });
     expect(s.steps[s.currentStepIndex].kind).toBe("transition"); // keyingi cho'zilishga o'tish
     expect(Object.keys(s.logs)).toHaveLength(2);
-    expect(s.stepStartedAt).toBe(T0 + 183_000);
+    expect(s.stepStartedAt).toBe(T0 + 123_000);
   });
 
   it("+15 / −15 dam vaqtini o'zgartiradi", () => {

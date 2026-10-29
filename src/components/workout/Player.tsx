@@ -555,7 +555,7 @@ export function Player({ player }: { player: PlayerState }) {
   }
 
   return (
-    <div className="safe-top safe-bottom mx-auto flex min-h-dvh w-full max-w-3xl flex-col px-4 lg:max-w-6xl lg:px-8">
+    <div className="safe-top safe-bottom mx-auto flex min-h-dvh w-full max-w-3xl flex-col px-4 lg:max-w-none lg:px-8">
       <header className="pt-4 short:pt-1 lowh:pt-2 lg:pt-6">
         <div className="flex items-center justify-between gap-3">
           <Elapsed player={player} />

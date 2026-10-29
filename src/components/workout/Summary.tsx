@@ -53,7 +53,7 @@ export function Summary({ player }: { player: PlayerState }) {
   };
 
   return (
-    <div className="mx-auto w-full max-w-xl space-y-4 px-4 pb-10 pt-[calc(1.5rem+env(safe-area-inset-top))] lg:max-w-2xl lg:pt-12">
+    <div className="mx-auto w-full max-w-xl space-y-4 px-4 pb-10 pt-[calc(1.5rem+env(safe-area-inset-top))] md:max-w-none md:px-8 lg:pt-12">
       <div className="text-center">
         <CheckCircle2 aria-hidden size={56} className="mx-auto text-accent-text" />
         <h1 className="mt-2 text-3xl font-bold">{log.completed ? "Barakalla!" : "Mashg'ulot tugatildi"}</h1>

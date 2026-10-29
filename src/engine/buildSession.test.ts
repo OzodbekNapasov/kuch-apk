@@ -67,13 +67,16 @@ describe("haqiqiy dastur va kutubxona", () => {
     }
   });
 
-  it("har triset aylanasidan keyin 2 daqiqa dam", () => {
+  it("dam: trisetdan keyin doim 2 daqiqa, oddiy setlarda 1,5 daqiqa (blok oxirida ham)", () => {
     for (const wd of [1, 3, 4] as const) {
-      const steps = buildSession(DEFAULT_PROGRAM[wd], S);
-      const trisetIds = new Set(DEFAULT_PROGRAM[wd].blocks.filter((b) => b.kind === "triset").map((b) => b.id));
-      const rests = steps.filter((st) => st.kind === "rest" && st.reason === "round" && trisetIds.has(st.blockId));
+      const day = DEFAULT_PROGRAM[wd];
+      const kind = new Map(day.blocks.map((b) => [b.id, b.kind]));
+      const rests = buildSession(day, S).filter((st) => st.kind === "rest");
       expect(rests.length).toBeGreaterThan(0);
-      expect(rests.every((st) => st.kind === "rest" && st.seconds === 120)).toBe(true);
+      for (const r of rests) {
+        if (r.kind !== "rest") continue;
+        expect(r.seconds, `${wd}: ${r.blockId} ${r.reason}`).toBe(kind.get(r.blockId) === "triset" ? 120 : 90);
+      }
     }
   });
 
@@ -81,11 +84,11 @@ describe("haqiqiy dastur va kutubxona", () => {
     const thu = DEFAULT_PROGRAM[4];
     const summary = thu.blocks.map((b) => `${b.kind}:${b.rounds}:${b.items.length}:${b.restSeconds ?? "-"}`);
     expect(summary).toEqual([
-      "straight:4:1:105",
-      "straight:4:1:75",
-      "straight:4:1:75",
+      "straight:4:1:90",
+      "straight:4:1:90",
+      "straight:4:1:90",
       "triset:4:3:120",
-      "straight:4:2:75",
+      "straight:4:2:90",
       "triset:4:3:120",
     ]);
     // bir qo'l bilan tortish — har qo'lga alohida qadam
@@ -99,7 +102,7 @@ describe("haqiqiy dastur va kutubxona", () => {
     expect(summary).toEqual([
       "straight:4:1:90",
       "straight:4:1:90",
-      "straight:4:1:60",
+      "straight:4:1:90",
       "triset:4:3:120",
       "triset:4:3:120",
       "triset:4:3:120",
@@ -149,6 +152,11 @@ describe("buildSession (test fiksturasi bilan)", () => {
     expect(t1.filter((s) => s.kind === "rest" && s.reason === "round")).toHaveLength(3);
     expect(t1.filter((s) => s.kind === "rest" && s.reason === "block")).toHaveLength(1);
     expect(t1.slice(0, 6).map((s) => s.kind)).toEqual(["work", "transition", "work", "work", "transition", "work"]);
+  });
+
+  it("blok tugagach blokning o'z dam vaqti (bo'lmasa — sozlama)", () => {
+    const s1 = steps.find((s) => s.kind === "rest" && s.reason === "block" && s.blockId === "d1-s1");
+    expect(s1?.kind === "rest" && s1.seconds).toBe(60); // d1-s1: restSeconds 60
   });
 
   it("oxirgi aylanishdan keyin round emas, block dami", () => {

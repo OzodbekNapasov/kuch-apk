@@ -32,7 +32,7 @@ const SIDES: Side[] = ["chap", "o'ng"];
  *
  * prepare → (qizish) → har blok × aylanish × mashq (perSide bo'lsa chap/o'ng alohida)
  * → triset ichida transition → aylanishdan keyin rest("round")
- * → oxirgi aylanishdan keyin rest("block") → cho'zilish → done.
+ * → oxirgi aylanishdan keyin rest("block", blokning o'z dam vaqti yoki sozlama) → cho'zilish → done.
  */
 export function buildSession(
   day: WorkoutDay,
@@ -90,7 +90,8 @@ export function buildSession(
       // Qizishdan keyin uzoq dam kerak emas — faqat jihozni olishga vaqt.
       steps.push({ kind: "transition", seconds: settings.transitionSec, next: nextP, blockId: block.id });
     } else {
-      steps.push({ kind: "rest", seconds: settings.restBlockSec, reason: "block", blockId: block.id, next: nextP });
+      // Blok tugagach ham o'sha blokning dam vaqti (triset — 2 daqiqa, oddiy setlar — 1,5 daqiqa); yo'q bo'lsa — sozlama.
+      steps.push({ kind: "rest", seconds: block.restSeconds ?? settings.restBlockSec, reason: "block", blockId: block.id, next: nextP });
     }
   });
 

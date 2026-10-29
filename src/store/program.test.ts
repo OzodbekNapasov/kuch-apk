@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_PROGRAM } from "@/data/program";
 import type { Program } from "@/data/types";
-import { TRISET_REST_SEC, withDefaultDayIfEmpty, withMinRounds, withoutWarmupCooldown, withRepsTarget, withTrisetRest } from "./program";
+import { TRISET_REST_SEC, withDefaultDayIfEmpty, withMinRounds, withoutWarmupCooldown, withRepsTarget, withRestTimes, withTrisetRest } from "./program";
 
 describe("dastur migratsiyasi v7", () => {
   it("triset bloklarida dam 2 daqiqa, boshqa tahrirlar saqlanadi", () => {
@@ -85,5 +85,15 @@ describe("dastur migratsiyasi v11 — kamida 4 set", () => {
     expect(next[4].blocks[2].rounds).toBe(4);
     expect(next[1].blocks[0].rounds).toBe(6);
     for (const d of Object.values(next)) for (const b of d.blocks) expect(b.rounds).toBeGreaterThanOrEqual(4);
+  });
+});
+
+describe("dastur migratsiyasi v12 — dam vaqtlari", () => {
+  it("triset — 120 s, oddiy — 90 s", () => {
+    const old: Program = JSON.parse(JSON.stringify(DEFAULT_PROGRAM));
+    for (const d of Object.values(old)) for (const b of d.blocks) b.restSeconds = 45;
+    const next = withRestTimes(old);
+    for (const d of Object.values(next))
+      for (const b of d.blocks) expect(b.restSeconds, b.id).toBe(b.kind === "triset" ? 120 : 90);
   });
 });

@@ -17,6 +17,10 @@ import { useHistory } from "@/store/history";
 import { useHydrated } from "@/store/hydration";
 import { useLookup } from "@/store/program";
 
+/** Blok to'rdagi ustunlar soni: mashqlar soniga teng (keng ekranda 3 tagacha). */
+const blockSpan = (n: number) => (n >= 3 ? "md:col-span-2 xl:col-span-3" : n === 2 ? "md:col-span-2" : "");
+const blockInnerCols = (n: number) => (n >= 3 ? "md:grid-cols-2 xl:grid-cols-3" : n === 2 ? "md:grid-cols-2" : "");
+
 export function DayView({ weekday }: { weekday: Weekday }) {
   const hydrated = useHydrated();
   const { day, seconds } = useDayPlan(weekday);
@@ -50,14 +54,16 @@ export function DayView({ weekday }: { weekday: Weekday }) {
           <Skeleton className="h-72" />
         </div>
       ) : (
-        <div className="space-y-8 px-4">
+        // Keng ekranda bloklar to'rga joylanadi: blok o'z mashqlari soniga qarab ustun egallaydi —
+        // bitta mashqli bloklar yonma-yon turadi, chetlarda bo'sh joy qolmaydi.
+        <div className="grid grid-flow-row-dense grid-cols-1 gap-x-4 gap-y-8 px-4 md:grid-cols-2 xl:grid-cols-3">
           {isEmptyDay(day) && (
-            <p className="glass-card rounded-3xl p-6 text-center text-muted">
+            <p className="glass-card rounded-3xl p-6 text-center text-muted md:col-span-full">
               Bu kun uchun mashqlar hali kiritilmagan.
             </p>
           )}
           {day.blocks.filter((b) => b.items.length > 0).map((b) => (
-            <section key={b.id} aria-labelledby={`h-${b.id}`}>
+            <section key={b.id} aria-labelledby={`h-${b.id}`} className={blockSpan(b.items.length)}>
               <div className="mb-3 flex items-baseline justify-between gap-2">
                 <h2 id={`h-${b.id}`} className="text-xl font-bold">
                   {blockKindLabel(b)}
@@ -74,7 +80,7 @@ export function DayView({ weekday }: { weekday: Weekday }) {
                   {b.note}
                 </p>
               )}
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              <div className={`grid grid-cols-1 gap-4 ${blockInnerCols(b.items.length)}`}>
                 {b.items.map((p, i) => {
                   const ex = lookup(p.exerciseId);
                   if (!ex) return null;
