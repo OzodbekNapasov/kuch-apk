@@ -32,8 +32,8 @@ export const viewport: Viewport = {
   ],
 };
 
-/** Mavzuni birinchi chizishdan oldin qo'llash (oq chaqnashsiz). */
-const themeScript = `(function(){try{var t=(JSON.parse(localStorage.getItem('kuch-settings')||'{}').state||{}).settings;t=t&&t.theme||'system';if(t==='system'){t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'}document.documentElement.dataset.theme=t}catch(e){}})()`;
+/** Mavzu va yon menyu holatini birinchi chizishdan oldin qo'llash (chaqnash va siljishsiz). */
+const themeScript = `(function(){try{var s=(JSON.parse(localStorage.getItem('kuch-settings')||'{}').state||{}).settings||{};var t=s.theme||'system';if(t==='system'){t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'}var d=document.documentElement.dataset;d.theme=t;d.sidebar=s.sidebarCollapsed?'collapsed':'expanded'}catch(e){}})()`;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

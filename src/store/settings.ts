@@ -17,7 +17,9 @@ export const useSettings = create<SettingsStore>()(
     }),
     {
       name: "kuch-settings",
-      version: 1,
+      // v2: sidebarCollapsed (yangi maydon — merge standart qiymat bilan to'ldiradi)
+      version: 2,
+      migrate: (persisted) => persisted as SettingsStore,
       storage: createJSONStorage(() => localStorage),
       skipHydration: true,
       partialize: (s) => ({ settings: s.settings }),

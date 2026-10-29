@@ -4,6 +4,16 @@
 @custom-variant short (@media (orientation: landscape) and (max-height: 540px));
 /* Past bo'yli telefon (portret, ~640–720px) */
 @custom-variant lowh (@media (orientation: portrait) and (max-height: 720px));
+/* Desktop yon menyu yig'ilgan (<html data-sidebar="collapsed">, layout.tsx skripti va BottomNav qo'yadi) */
+@custom-variant sidebar-collapsed (&:where([data-sidebar="collapsed"] *));
+
+/* Yon menyu kengligi + 1rem oraliq: kontent chekkasi shunga bog'liq (ui.tsx → Page) */
+:root {
+  --sidebar-w: 16rem;
+}
+:root[data-sidebar="collapsed"] {
+  --sidebar-w: 6rem;
+}
 
 /* ── Tungi Glassmorphism Rang Tokenlari ── */
 :root {

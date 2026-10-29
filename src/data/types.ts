@@ -118,6 +118,8 @@ export interface Settings {
   vibration: boolean;
   voice: boolean; // ovozli sanash / keyingi mashq nomini o'qish
   theme: "system" | "dark" | "light";
+  /** Desktop: chap yon menyu yig'ilgan (faqat ikonkalar) */
+  sidebarCollapsed: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -131,6 +133,7 @@ export const DEFAULT_SETTINGS: Settings = {
   vibration: true,
   voice: false,
   theme: "system",
+  sidebarCollapsed: false,
 };
 
 /** Faqat ma'lum kalitlar olinadi (eski, o'chirilgan sozlamalar tashlanadi), yo'qlari — standart. */

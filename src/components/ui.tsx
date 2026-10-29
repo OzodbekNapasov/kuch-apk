@@ -50,7 +50,8 @@ export function PageHeader({ title, subtitle, right }: { title: string; subtitle
 }
 
 export function Page({ children }: { children: ReactNode }) {
-  return <main className="mx-auto w-full max-w-xl lg:max-w-6xl lg:pl-64 lg:pr-8">{children}</main>;
+  // Chap chekka yon menyu kengligiga bog'liq (globals.css: --sidebar-w, yig'ilganda kichrayadi)
+  return <main className="mx-auto w-full max-w-xl transition-[padding] duration-300 lg:max-w-6xl lg:pl-[var(--sidebar-w)] lg:pr-8">{children}</main>;
 }
 
 /** − qiymat + boshqaruvi */
