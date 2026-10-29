@@ -33,18 +33,22 @@ describe("haqiqiy dastur va kutubxona", () => {
   it("Dushanba (Push) — hujjatdagi tuzilma", () => {
     const mon = DEFAULT_PROGRAM[1];
     const summary = mon.blocks.map((b) => `${b.kind}:${b.rounds}:${b.items.length}:${b.restSeconds ?? "-"}`);
-    expect(summary).toEqual(["warmup:1:4:-", "straight:4:3:90", "triset:4:3:120", "triset:4:3:120", "triset:2:3:120"]);
-    // qizish 2 + 2 + 3 + 3 daqiqa
-    expect(mon.blocks[0].items.map((p) => p.secondsMin)).toEqual([120, 120, 180, 180]);
+    expect(summary).toEqual(["straight:4:3:90", "triset:4:3:120", "triset:4:3:120", "triset:2:3:120"]);
     // ko'krak asosiy: 4 × 25 / 20 / 25
-    expect(mon.blocks[1].items.map((p) => p.repsMin)).toEqual([25, 20, 25]);
+    expect(mon.blocks[0].items.map((p) => p.repsMin)).toEqual([25, 20, 25]);
   });
 
-  it("Dushanba taxminan 90 daqiqa (reja: 90)", () => {
+  it("Dushanba 90 daqiqaga sig'adi (qizishsiz)", () => {
     const sec = estimateDuration(buildSession(DEFAULT_PROGRAM[1], S), S);
     console.log(`Dushanba: ${(sec / 60).toFixed(1)} daqiqa`);
-    expect(sec / 60).toBeGreaterThan(80);
-    expect(sec / 60).toBeLessThan(100);
+    expect(sec / 60).toBeGreaterThan(60);
+    expect(sec / 60).toBeLessThanOrEqual(90);
+  });
+
+  it("hech bir kunda qizish va sovush bloki yo'q", () => {
+    for (const day of Object.values(DEFAULT_PROGRAM)) {
+      expect(day.blocks.some((b) => b.kind === "warmup" || b.kind === "cooldown"), `${day.weekday}`).toBe(false);
+    }
   });
 
   it("har triset aylanasidan keyin 2 daqiqa dam", () => {
@@ -61,17 +65,13 @@ describe("haqiqiy dastur va kutubxona", () => {
     const thu = DEFAULT_PROGRAM[4];
     const summary = thu.blocks.map((b) => `${b.kind}:${b.rounds}:${b.items.length}:${b.restSeconds ?? "-"}`);
     expect(summary).toEqual([
-      "warmup:1:4:-",
       "straight:4:1:105",
       "straight:3:1:75",
       "straight:2:1:75",
       "triset:3:3:120",
       "straight:3:2:75",
       "triset:2:3:120",
-      "cooldown:1:4:-",
     ]);
-    // qizish 2 + 2 + 3 + 3 daqiqa
-    expect(thu.blocks[0].items.map((p) => p.secondsMin)).toEqual([120, 120, 180, 180]);
     // bir qo'l bilan tortish — har qo'lga alohida qadam
     const oneArm = buildSession(thu, S).filter((st) => st.kind === "work" && st.p.exerciseId === "one-arm-dumbbell-row");
     expect(oneArm.map((st) => st.kind === "work" && st.side)).toEqual(["chap", "o'ng", "chap", "o'ng"]);
@@ -84,11 +84,10 @@ describe("haqiqiy dastur va kutubxona", () => {
     expect(sec / 60).toBeLessThanOrEqual(90);
   });
 
-  it("Chorshanba (Oyoq + Qorin) — hujjatdagi tuzilma (sovushsiz)", () => {
+  it("Chorshanba (Oyoq + Qorin) — hujjatdagi tuzilma (qizish va sovushsiz)", () => {
     const wed = DEFAULT_PROGRAM[3];
     const summary = wed.blocks.map((b) => `${b.kind}:${b.rounds}:${b.items.length}:${b.restSeconds ?? "-"}`);
     expect(summary).toEqual([
-      "warmup:1:4:-",
       "straight:4:1:90",
       "straight:3:1:90",
       "straight:3:1:60",
@@ -96,15 +95,13 @@ describe("haqiqiy dastur va kutubxona", () => {
       "triset:2:3:120",
       "triset:3:3:120",
     ]);
-    expect(wed.blocks[0].items.map((p) => p.secondsMin)).toEqual([120, 120, 180, 180]);
-    expect(wed.blocks.some((b) => b.kind === "cooldown")).toBe(false);
+    expect(wed.blocks[0].items.map((p) => p.repsMin)).toEqual([12]); // gantel bilan squat
   });
 
-  it("qizishdan keyin blok dami emas, qisqa o'tish; oddiy setlar orasida 90 s", () => {
+  it("mashg'ulot tayyorlanishdan keyin darhol asosiy mashq bilan boshlanadi; oddiy setlar orasida 90 s", () => {
     const steps = buildSession(DEFAULT_PROGRAM[1], S);
-    const lastWarm = works(steps).filter((w) => w.blockId === "mon-warmup").at(-1)!;
-    const after = steps[steps.indexOf(lastWarm) + 1];
-    expect(after.kind === "transition" && after.seconds).toBe(S.transitionSec);
+    expect(steps[0].kind).toBe("prepare");
+    expect(steps[1]).toMatchObject({ kind: "work", blockId: "mon-chest", round: 1 });
     const chestRests = steps.filter((s) => s.kind === "rest" && s.reason === "round" && s.blockId === "mon-chest");
     expect(chestRests).toHaveLength(11); // 12 set → 11 ta dam
     expect(chestRests.every((r) => r.kind === "rest" && r.seconds === 90)).toBe(true);

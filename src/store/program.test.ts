@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_PROGRAM } from "@/data/program";
 import type { Program } from "@/data/types";
-import { TRISET_REST_SEC, withDefaultDayIfEmpty, withTrisetRest } from "./program";
+import { TRISET_REST_SEC, withDefaultDayIfEmpty, withoutWarmupCooldown, withTrisetRest } from "./program";
 
 describe("dastur migratsiyasi v7", () => {
   it("triset bloklarida dam 2 daqiqa, boshqa tahrirlar saqlanadi", () => {
@@ -36,5 +36,20 @@ describe("dastur migratsiyasi v8 — Payshanba", () => {
     const custom: Program = JSON.parse(JSON.stringify(DEFAULT_PROGRAM));
     custom[4] = { weekday: 4, title: "Mening kunim", blocks: [{ id: "x", kind: "straight", title: "X", rounds: 2, items: [{ exerciseId: "pushup", repsMin: 10, repsMax: 10 }] }] };
     expect(withDefaultDayIfEmpty(custom, 4)).toBe(custom);
+  });
+});
+
+describe("dastur migratsiyasi v9 — qizish va sovushsiz", () => {
+  it("barcha kunlardan qizish/sovush olib tashlanadi, boshqa bloklar va tahrirlar saqlanadi", () => {
+    const old: Program = JSON.parse(JSON.stringify(DEFAULT_PROGRAM));
+    old[1].blocks.unshift({ id: "mon-warmup", kind: "warmup", title: "Qizish", rounds: 1, items: [{ exerciseId: "march-or-light-jumps", secondsMin: 120, secondsMax: 120 }] });
+    old[4].blocks.push({ id: "thu-cooldown", kind: "cooldown", title: "Sovush", rounds: 1, items: [{ exerciseId: "standing-biceps-stretch", secondsMin: 45, secondsMax: 45 }] });
+    old[1].blocks[1].rounds = 6; // foydalanuvchi tahriri
+    const next = withoutWarmupCooldown(old);
+    for (const wd of [1, 3, 4, 6] as const) {
+      expect(next[wd].blocks.some((b) => b.kind === "warmup" || b.kind === "cooldown")).toBe(false);
+    }
+    expect(next[1].blocks[0].rounds).toBe(6);
+    expect(next[1].blocks).toHaveLength(DEFAULT_PROGRAM[1].blocks.length);
   });
 });

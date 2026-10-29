@@ -1,7 +1,7 @@
 import type { Prescription, Program, WorkoutDay } from "./types";
 
 /*
- * Dastur foydalanuvchi bergan hujjatlardan.
+ * Dastur foydalanuvchi bergan hujjatlardan. Qizish va sovush bloklari foydalanuvchi so'rovi bilan olib tashlangan.
  * Har kun: { weekday, title, blocks: Block[] } (Block — "warmup" | "triset" | "straight" | "cooldown").
  */
 
@@ -11,23 +11,11 @@ const secs = (exerciseId: string, seconds: number): Prescription => ({ exerciseI
 const empty = (weekday: WorkoutDay["weekday"]): WorkoutDay => ({ weekday, title: "", blocks: [] });
 
 // ── DUSHANBA — Push mashg'uloti (Dushanba_Push_Mashgulot_Dasturi.docx) ──
-// Maqsad: mushak massasini oshirish · Jihozlar: 2 ta 6 kg gantel va rezina · Reja: ~90 daqiqa
+// Maqsad: mushak massasini oshirish · Jihozlar: 2 ta 6 kg gantel va rezina (qizishsiz)
 const monday: WorkoutDay = {
   weekday: 1,
   title: "Push — ko'krak + yelka + triceps",
   blocks: [
-    {
-      id: "mon-warmup",
-      kind: "warmup",
-      title: "Qizish",
-      rounds: 1,
-      items: [
-        secs("march-or-light-jumps", 120),
-        secs("shoulder-rolls-arm-swings", 120),
-        secs("easy-pushup", 180),
-        secs("band-warmup-pulls", 180),
-      ],
-    },
     {
       id: "mon-chest",
       kind: "straight",
@@ -68,24 +56,11 @@ const monday: WorkoutDay = {
 };
 
 // ── CHORSHANBA — Oyoq + Qorin (Chorshanba.txt) ──
-// Maqsad: mushak massasini oshirish · Jihozlar: 2 ta 6 kg gantel va rezina · Reja: ~60–80 daqiqa (sovushsiz)
+// Maqsad: mushak massasini oshirish · Jihozlar: 2 ta 6 kg gantel va rezina (qizish va sovushsiz)
 const wednesday: WorkoutDay = {
   weekday: 3,
   title: "Oyoq + qorin mushaklari",
   blocks: [
-    {
-      id: "wed-warmup",
-      kind: "warmup",
-      title: "Qizish",
-      rounds: 1,
-      items: [
-        secs("march-or-light-jumps", 120),
-        secs("high-knees-march", 120),
-        secs("air-squat-warmup", 180),
-        secs("lower-body-joint-rotations", 180),
-      ],
-      note: "Qizish sur'atida, bo'g'imlar va mushaklarni asosiy yuklamaga tayyorlash uchun.",
-    },
     {
       id: "wed-squat",
       kind: "straight",
@@ -156,24 +131,11 @@ const wednesday: WorkoutDay = {
 };
 
 // ── PAYSHANBA — Pull Day (Payshanba_Pull_Day_qollanma.docx) ──
-// Maqsad: orqa, biceps, orqa yelka · Jihozlar: 2 ta 6 kg gantel va rezina · Reja: ~80 daqiqa (90 dan zaxira bilan)
+// Maqsad: orqa, biceps, orqa yelka · Jihozlar: 2 ta 6 kg gantel va rezina (qizish va sovushsiz)
 const thursday: WorkoutDay = {
   weekday: 4,
   title: "Pull — orqa + biceps + orqa yelka",
   blocks: [
-    {
-      id: "thu-warmup",
-      kind: "warmup",
-      title: "Qizish",
-      rounds: 1,
-      items: [
-        secs("march-or-light-jumps", 120),
-        secs("shoulder-elbow-circles", 120),
-        secs("band-warmup-pulls", 180),
-        secs("bodyweight-bent-over-row", 180),
-      ],
-      note: "Tortish mashqlaridan oldin yelka va tirsaklarni yaxshi qizdiring; rezina eng yengili bo'lsin.",
-    },
     {
       id: "thu-bent-row",
       kind: "straight",
@@ -231,19 +193,6 @@ const thursday: WorkoutDay = {
         { exerciseId: "isometric-curl-hold", secondsMin: 20, secondsMax: 30 },
       ],
       note: "Rezina curl → 4–5 soniyada tushiriladigan curl → 90° da ushlab turish. Aylana tugagach 2 daqiqa dam. Tirsakda og'riq bo'lsa, to'xtating.",
-    },
-    {
-      id: "thu-cooldown",
-      kind: "cooldown",
-      title: "Sovush",
-      rounds: 1,
-      items: [
-        secs("childs-pose-lat-stretch", 70),
-        secs("standing-biceps-stretch", 45),
-        secs("cross-body-shoulder-stretch", 30),
-        secs("diaphragmatic-breathing", 90),
-      ],
-      note: "Cho'zilishlar yengil, og'riqsiz. Oxirida 4 soniya nafas olib, 6 soniya chiqaring.",
     },
   ],
 };
