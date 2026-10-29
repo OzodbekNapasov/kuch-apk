@@ -69,6 +69,7 @@ export function loopEmbedUrl(ref: YouTubeRef): string {
     disablekb: "1",
     iv_load_policy: "3",
     fs: "0",
+    enablejsapi: "1", // teginishda postMessage orqali playVideo
   });
   if (ref.start) q.set("start", String(ref.start));
   return `https://www.youtube-nocookie.com/embed/${ref.id}?${q.toString()}`;

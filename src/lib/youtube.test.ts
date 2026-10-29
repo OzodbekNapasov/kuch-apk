@@ -55,6 +55,7 @@ describe("yordamchilar", () => {
     expect(q.get("playlist")).toBe(ID);
     expect(q.get("controls")).toBe("0");
     expect(q.get("playsinline")).toBe("1");
+    expect(q.get("enablejsapi")).toBe("1"); // teginishda playVideo buyrug'i uchun
   });
 
   it("searchUrl", () => {

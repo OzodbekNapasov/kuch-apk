@@ -1,6 +1,6 @@
 "use client";
 
-import { memo, useState, useSyncExternalStore } from "react";
+import { memo, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Play } from "lucide-react";
 import type { Exercise } from "@/data/types";
 import { figureFor } from "@/data/poses";
@@ -24,9 +24,15 @@ export function useReducedMotion(): boolean {
   );
 }
 
+/** YouTube sarlavhasi ijro boshida shuncha vaqt ko'rinadi — shu muddat muqova bilan yopib turiladi. */
+const TITLE_FADE_MS = 3500;
+
 /**
  * Ovozsiz, cheksiz takrorlanadigan demo video. `autoplay` bo'lmasa (ro'yxatlar, kamaytirilgan harakat) —
  * avval muqova rasmi, bosilganda video: bir sahifada o'nlab pleer birdan yuklanmasin.
+ *
+ * YouTube tugmalari ko'rinmasligi uchun: iframe sichqoncha/teginishni qabul qilmaydi (hover paneli chiqmaydi),
+ * ijro boshidagi sarlavha muqova ostida o'tadi. Teginish — iframe API orqali `playVideo` (avtoijro bloklangan bo'lsa).
  */
 function LoopVideo({
   video,
@@ -40,19 +46,46 @@ function LoopVideo({
   className: string;
 }) {
   const [playing, setPlaying] = useState(autoplay);
+  const [loaded, setLoaded] = useState(false);
+  const [revealed, setRevealed] = useState(false);
+  const frame = useRef<HTMLIFrameElement>(null);
+
+  useEffect(() => {
+    if (!loaded) return;
+    const t = window.setTimeout(() => setRevealed(true), TITLE_FADE_MS);
+    return () => window.clearTimeout(t);
+  }, [loaded]);
+
+  const play = () =>
+    frame.current?.contentWindow?.postMessage(JSON.stringify({ event: "command", func: "playVideo", args: [] }), "https://www.youtube-nocookie.com");
+
   return (
     <div
       className={`relative aspect-video overflow-hidden rounded-3xl border border-white/10 bg-black shadow-[0_8px_32px_rgba(0,0,0,0.5)] ${className}`}
     >
       {playing ? (
-        <iframe
-          src={loopEmbedUrl(video)}
-          title={label}
-          className="absolute inset-0 h-full w-full"
-          allow="autoplay; encrypted-media; picture-in-picture"
-          loading="lazy"
-          referrerPolicy="strict-origin-when-cross-origin"
-        />
+        <>
+          <iframe
+            ref={frame}
+            src={loopEmbedUrl(video)}
+            title={label}
+            tabIndex={-1}
+            className="pointer-events-none absolute inset-0 h-full w-full"
+            allow="autoplay; encrypted-media; picture-in-picture"
+            loading="lazy"
+            referrerPolicy="strict-origin-when-cross-origin"
+            onLoad={() => setLoaded(true)}
+          />
+          {/* Yuklanish va sarlavha vaqtida muqova; keyin silliq yo'qoladi */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={thumbnailUrl(video.id)}
+            alt=""
+            aria-hidden
+            className={`pointer-events-none absolute inset-0 h-full w-full object-cover transition-opacity duration-700 ${revealed ? "opacity-0" : "opacity-100"}`}
+          />
+          <button type="button" onClick={play} aria-label={`${label}: videoni ijro etish`} className="absolute inset-0 cursor-default" />
+        </>
       ) : (
         <button type="button" onClick={() => setPlaying(true)} aria-label={`${label}: videoni ko'rish`} className="group absolute inset-0">
           {/* eslint-disable-next-line @next/next/no-img-element */}
