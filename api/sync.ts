@@ -6,7 +6,8 @@ import { handleSync, type SyncStorage } from "../src/lib/syncServer.js"; // ESM:
 
 const storage: SyncStorage = {
   async read(path) {
-    const res = await get(path, { access: "private", useCache: false });
+    // Siqilgan javobda ETag "kuchsiz" bo'lib qoladi — shartli yozish uchun kuchli ETag kerak
+    const res = await get(path, { access: "private", useCache: false, headers: { "accept-encoding": "identity" } });
     if (!res || res.statusCode !== 200) return null;
     return { body: await new Response(res.stream).text(), etag: res.blob.etag };
   },

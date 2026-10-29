@@ -53,6 +53,21 @@ describe("sinxronlash serveri", () => {
     expect((await handleSync(req("PUT", { doc: { app: "kuch" }, etag: null }), s)).status).toBe(412);
   });
 
+  it("o'qishda kuchsiz ETag (W/\"…\") qaytsa ham keyingi yozish o'tadi", async () => {
+    const s = memory();
+    const read = s.read.bind(s);
+    // Vercel Blob o'qishda W/ prefiksli ETag beradi, yozish esa kuchlisini kutadi
+    s.read = async (p) => {
+      const f = await read(p);
+      return f && { ...f, etag: `W/${f.etag}` };
+    };
+    await handleSync(req("PUT", { doc: { app: "kuch", v: 1 }, etag: null }), s);
+    const { etag } = await (await handleSync(req("GET"), s)).json();
+    expect(etag.startsWith("W/")).toBe(false);
+    expect((await handleSync(req("PUT", { doc: { app: "kuch", v: 2 }, etag }), s)).status).toBe(200);
+    expect((await handleSync(req("PUT", { doc: { app: "kuch", v: 3 }, etag: `W/${etag}` }), s)).status).toBe(412);
+  });
+
   it("begona hujjat — 400; kodning o'zi saqlagichda yo'q", async () => {
     const s = memory();
     expect((await handleSync(req("PUT", { doc: { app: "boshqa" } }), s)).status).toBe(400);

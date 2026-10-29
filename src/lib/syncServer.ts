@@ -23,6 +23,12 @@ const json = (status: number, data: unknown) =>
     headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
   });
 
+/**
+ * Blob o'qishda ETag "kuchsiz" (W/"…") qaytishi mumkin, shartli yozish esa kuchli ETag kutadi —
+ * W/ prefiksi olib tashlanadi (aks holda har bir yozish 412 bo'lardi).
+ */
+export const normalizeEtag = (etag: string) => etag.replace(/^W\//, "");
+
 async function sha256Hex(text: string): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
@@ -41,7 +47,7 @@ export async function handleSync(request: Request, storage: SyncStorage): Promis
   if (request.method === "GET") {
     const found = await storage.read(path);
     if (!found) return json(404, { error: "not_found" });
-    return json(200, { doc: JSON.parse(found.body), etag: found.etag });
+    return json(200, { doc: JSON.parse(found.body), etag: normalizeEtag(found.etag) });
   }
 
   if (request.method === "PUT") {
@@ -55,10 +61,10 @@ export async function handleSync(request: Request, storage: SyncStorage): Promis
     }
     const doc = payload?.doc as { app?: unknown } | undefined;
     if (!doc || typeof doc !== "object" || doc.app !== "kuch") return json(400, { error: "bad_doc" });
-    const etag = typeof payload.etag === "string" ? payload.etag : null;
+    const etag = typeof payload.etag === "string" ? normalizeEtag(payload.etag) : null;
     const res = await storage.write(path, JSON.stringify(doc), etag);
     if (res === "conflict") return json(412, { error: "conflict" });
-    return json(200, { etag: res.etag });
+    return json(200, { etag: normalizeEtag(res.etag) });
   }
 
   return json(405, { error: "method_not_allowed" });

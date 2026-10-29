@@ -7,7 +7,11 @@ import { formatSyncCode, generateSyncCode, isSyncCode, normalizeSyncCode } from 
 import { useSync, type SyncStatus } from "@/store/sync";
 import { Button, Card, ConfirmDialog } from "./ui";
 
-const time = (ms: number) => new Date(ms).toLocaleString("uz-UZ", { timeZone: "Asia/Tashkent", hour: "2-digit", minute: "2-digit", day: "numeric", month: "short" });
+/** "29.10, 22:02" (Toshkent vaqti) */
+const time = (ms: number) =>
+  new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Tashkent", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })
+    .format(ms)
+    .replace("/", ".");
 
 function statusText(status: SyncStatus, lastSyncedAt: number | null, error: string | null): { text: string; tone: string } {
   switch (status) {
