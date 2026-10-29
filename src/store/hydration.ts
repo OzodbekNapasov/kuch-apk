@@ -6,6 +6,7 @@ import { useActive } from "./activeSession";
 import { useHistory } from "./history";
 import { useProgram } from "./program";
 import { useSettings } from "./settings";
+import { useSync } from "./sync";
 
 const useHydratedStore = create<{ hydrated: boolean }>(() => ({ hydrated: false }));
 
@@ -20,6 +21,7 @@ export function useRehydrateStores() {
       useHistory.persist.rehydrate(),
       useProgram.persist.rehydrate(),
       useActive.persist.rehydrate(),
+      useSync.persist.rehydrate(),
     ]).finally(() => useHydratedStore.setState({ hydrated: true }));
   }, []);
 }

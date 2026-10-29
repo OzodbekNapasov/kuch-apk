@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
-import { useRehydrateStores } from "@/store/hydration";
+import { startCloudSync } from "@/lib/cloudSync";
+import { useHydrated, useRehydrateStores } from "@/store/hydration";
 import { useSettings } from "@/store/settings";
 import { FLASH_EVENT } from "@/lib/haptics";
 
@@ -17,6 +18,15 @@ function useThemeSync() {
     mq.addEventListener("change", apply);
     return () => mq.removeEventListener("change", apply);
   }, [theme]);
+}
+
+/** Bulutli sinxronlash: store'lar tiklangandan keyin kuzatuv va triggerlar (kod bo'lmasa — faqat o'zgarish vaqti yoziladi). */
+function useCloudSync() {
+  const hydrated = useHydrated();
+  useEffect(() => {
+    if (!hydrated) return;
+    return startCloudSync();
+  }, [hydrated]);
 }
 
 function useServiceWorker() {
@@ -52,6 +62,7 @@ export function Providers({ children }: { children: ReactNode }) {
   useRehydrateStores();
   useThemeSync();
   useServiceWorker();
+  useCloudSync();
   return (
     <>
       {children}

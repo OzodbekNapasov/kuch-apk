@@ -84,6 +84,7 @@ self.addEventListener("fetch", (event) => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return; // YouTube va boshqa tashqi so'rovlar — keshsiz
+  if (url.pathname.startsWith("/api/")) return; // bulutli sinxronlash — har doim tarmoqdan, keshlanmaydi
 
   // Sahifa navigatsiyasi: kesh birinchi (lahzalik 0ms yuklanish), fonda esa yangilanish (stale-while-revalidate).
   if (req.mode === "navigate") {

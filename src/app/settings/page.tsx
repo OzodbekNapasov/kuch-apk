@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Download, Monitor, Moon, Sun, Trash2, Upload, Volume2 } from "lucide-react";
+import { CloudSyncCard } from "@/components/CloudSyncCard";
 import { Button, Card, ConfirmDialog, Page, PageHeader, Skeleton, Stepper, Toggle } from "@/components/ui";
 import { findUzbekVoice, playCountdown, playSignal, unlockAudio } from "@/lib/audio";
 import { VIBRATION, type EndSignal } from "@/engine/signals";
@@ -297,6 +298,7 @@ export default function SettingsPage() {
       <PageHeader title="Sozlamalar" />
       {hydrated ? (
         <div className="grid grid-cols-1 items-start gap-4 px-4 lg:grid-cols-2">
+          <CloudSyncCard />
           <TimerSettings />
           <SoundSettings />
           <ThemeSettings />

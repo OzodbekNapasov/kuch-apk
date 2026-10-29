@@ -4,13 +4,15 @@
 
 ## Maqsad
 Bir kishi uchun telefon va desktop'da ishlaydigan mashg'ulot ilovasi: 4 kunlik dastur (Du/Ch/Pa/Sh). **Mashqlarni foydalanuvchi beradi** (hujjat ko'rinishida): hozir Dushanba (Push) tayyor, qolganlari bo'sh (2×6 kg gantel + rezina),
-taymerli pleer, tarix/progress, tana vazni. Login yo'q, backend yo'q, interfeys o'zbek tilida (lotin).
+taymerli pleer, tarix/progress, tana vazni. Login yo'q, interfeys o'zbek tilida (lotin).
+Backend — faqat ixtiyoriy bulutli sinxronlash: `api/sync.ts` (Vercel Function) + private Vercel Blob (`kuch-data`, fra1).
 To'liq spetsifikatsiya: `mashq-platformasi-prompt.md`.
 
 ## Texnologiyalar
 Next.js 16 (App Router, `output: "export"` — to'liq statik), TypeScript strict, Tailwind v4, Zustand (`persist` → localStorage),
 Recharts, lucide-react, Vitest. PWA: qo'lda yozilgan service worker (`scripts/generate-sw.mjs` build paytida yaratadi).
-InsForge/Supabase **ishlatilmaydi** (spetsifikatsiya: backend yo'q).
+InsForge/Supabase **ishlatilmaydi**. `package.json` — `"type": "module"` (Vercel funksiyasi ESM; `api/` dan importlar `.js` kengaytma bilan).
+Vercel: loyiha `kuch`, `vercel.json` — `out/` statik sayt (`framework: null`, `cleanUrls`) + `api/` funksiyalari.
 
 ## Buyruqlar
 - `npm run dev` — dev server (SW o'chiq)
@@ -26,7 +28,11 @@ InsForge/Supabase **ishlatilmaydi** (spetsifikatsiya: backend yo'q).
   stick-figure pozalari (`poses.ts`), rasm manifesti (`imageManifest.json`, skript yaratadi), demo videolar (`videos.ts`)
 - `src/engine/` — **sof funksiyalar** + testlar (dvigatel `testFixtures.ts` dagi soxta mashqlar bilan, haqiqiy dastur — alohida testlar): `buildSession`, `estimateDuration`, `player` (reducer), `progression`, `stats`, `ratings` (like/dislike — `history` store'da), `signals` (taymer tugash signali turi; ovozlar — `lib/audio.ts`)
 - `src/lib/` — sana (Asia/Tashkent), YouTube parser, audio, haptics, wakeLock, backup, format
-- `src/store/` — Zustand: `settings`, `history`, `program`, `activeSession` (+ `hydration.ts`)
+- `src/store/` — Zustand: `settings`, `history`, `program`, `activeSession`, `sync` (+ `hydration.ts`)
+- Bulutli sinxronlash: `src/lib/syncServer.ts` (server mantiqi, testlangan) ← `api/sync.ts` (Blob'ga ulaydi);
+  `src/engine/syncMerge.ts` (birlashtirish, sof) ← `src/lib/cloudSync.ts` (tarmoq, store kuzatuvi) ← `CloudSyncCard` (Sozlamalar).
+  Himoya — 32 belgili sinxronlash kodi (server faqat SHA-256 xeshini fayl yo'li sifatida ishlatadi); yozish ETag bilan shartli.
+  SW `/api/` ni keshlamaydi. Lokal `npm start` da `/api` yo'q — karta "server topilmadi" deydi (bu normal).
 - `src/components/` — UI; `workout/` — pleer ekranlari; `progress/` — grafiklar; `program/` — mashq tanlash
 - `scripts/` — rasm yuklash, ikonka, SW generatori, lokal statik server
 
