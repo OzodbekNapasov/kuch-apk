@@ -7,6 +7,8 @@ import type { Prescription, Program, WorkoutDay } from "./types";
 
 /** Foydalanuvchi so'rovi: barcha takrorli mashqlar — 25 takror (diapazonsiz). */
 export const TARGET_REPS = 25;
+/** Foydalanuvchi so'rovi: har blokda kamida 4 set / aylana. */
+export const MIN_ROUNDS = 4;
 
 const reps = (exerciseId: string, min: number, max: number = min): Prescription => ({ exerciseId, repsMin: min, repsMax: max });
 const secs = (exerciseId: string, seconds: number): Prescription => ({ exerciseId, secondsMin: seconds, secondsMax: seconds });
@@ -50,10 +52,10 @@ const monday: WorkoutDay = {
       id: "mon-chest-final",
       kind: "triset",
       title: "Ko'krak — yakuniy triset",
-      rounds: 2,
+      rounds: MIN_ROUNDS,
       restSeconds: 120,
       items: [reps("band-chest-press", TARGET_REPS), reps("slow-negative-pushup", TARGET_REPS), reps("dumbbell-floor-press", TARGET_REPS)],
-      note: "2 aylana bajaring. Mashqlar orasida qisqa tanaffus, aylana tugagach 2 daqiqa dam. Texnika buzilsa, takrorlarni kamaytiring.",
+      note: "4 aylana bajaring. Mashqlar orasida qisqa tanaffus, aylana tugagach 2 daqiqa dam. Texnika buzilsa, takrorlarni kamaytiring.",
     },
   ],
 };
@@ -77,7 +79,7 @@ const wednesday: WorkoutDay = {
       id: "wed-rdl",
       kind: "straight",
       title: "Oyoq orqasi — Ruminiya deadlifti",
-      rounds: 3,
+      rounds: MIN_ROUNDS,
       restSeconds: 90,
       items: [reps("dumbbell-romanian-deadlift", TARGET_REPS)],
       note: "Chanoqni orqaga suring (hip hinge), bel tekis bo'lsin, son orqasi cho'zilishini his qiling.",
@@ -86,7 +88,7 @@ const wednesday: WorkoutDay = {
       id: "wed-calf",
       kind: "straight",
       title: "Boldir — gantel bilan boldir ko'tarish",
-      rounds: 3,
+      rounds: MIN_ROUNDS,
       restSeconds: 60,
       items: [reps("dumbbell-calf-raise", TARGET_REPS)],
       note: "Yuqori nuqtada 1 soniya to'xtab qattiq qising, nazorat bilan sekin tushiring.",
@@ -95,7 +97,7 @@ const wednesday: WorkoutDay = {
       id: "wed-triset-a",
       kind: "triset",
       title: "Oyoq triset A",
-      rounds: 3,
+      rounds: MIN_ROUNDS,
       restSeconds: 120,
       items: [
         reps("reverse-lunge", TARGET_REPS),
@@ -108,7 +110,7 @@ const wednesday: WorkoutDay = {
       id: "wed-triset-b",
       kind: "triset",
       title: "Oyoq triset B",
-      rounds: 2,
+      rounds: MIN_ROUNDS,
       restSeconds: 120,
       items: [
         reps("band-kickback", TARGET_REPS),
@@ -121,7 +123,7 @@ const wednesday: WorkoutDay = {
       id: "wed-abs-triset",
       kind: "triset",
       title: "Qorin triset",
-      rounds: 3,
+      rounds: MIN_ROUNDS,
       restSeconds: 120,
       items: [
         secs("plank", 35),
@@ -152,7 +154,7 @@ const thursday: WorkoutDay = {
       id: "thu-seated-row",
       kind: "straight",
       title: "Orqa — rezina bilan o'tirib tortish",
-      rounds: 3,
+      rounds: MIN_ROUNDS,
       restSeconds: 75,
       items: [reps("seated-band-row", TARGET_REPS)],
       note: "Rezinani oyoqlarga bir marta o'rang, poyabzal kiying. Gavda vertikal, qisqargan holatda 2 soniya ushlang.",
@@ -161,7 +163,7 @@ const thursday: WorkoutDay = {
       id: "thu-one-arm-row",
       kind: "straight",
       title: "Orqa — bir qo'l bilan gantel tortish",
-      rounds: 2,
+      rounds: MIN_ROUNDS,
       restSeconds: 75,
       items: [reps("one-arm-dumbbell-row", TARGET_REPS)],
       note: "Avval bir qo'l, darhol ikkinchi qo'l — keyin dam. Gantelni son tomon torting, gavda burilmasin.",
@@ -170,7 +172,7 @@ const thursday: WorkoutDay = {
       id: "thu-rear-delt-triset",
       kind: "triset",
       title: "Triset A — orqa yelka",
-      rounds: 3,
+      rounds: MIN_ROUNDS,
       restSeconds: 120,
       items: [reps("band-face-pull", TARGET_REPS), reps("bent-over-reverse-fly", TARGET_REPS), reps("band-wide-row", TARGET_REPS)],
       note: "Uch mashq ketma-ket, oraliqda faqat jihoz almashtirish. Aylana tugagach 2 daqiqa dam. 6 kg og'ir bo'lsa, orqa yelka ko'tarishda tirsakni 90° ga buking.",
@@ -179,7 +181,7 @@ const thursday: WorkoutDay = {
       id: "thu-biceps",
       kind: "straight",
       title: "Biceps — asosiy mashqlar",
-      rounds: 3,
+      rounds: MIN_ROUNDS,
       restSeconds: 75,
       items: [reps("alternating-dumbbell-curl", TARGET_REPS), reps("hammer-curl", TARGET_REPS)],
       note: "Takrorlar har qo'lga. Tirsak tanaga yaqin, bel tebranmaydi; 3 soniyada tushiring.",
@@ -188,7 +190,7 @@ const thursday: WorkoutDay = {
       id: "thu-biceps-triset",
       kind: "triset",
       title: "Triset B — biceps",
-      rounds: 2,
+      rounds: MIN_ROUNDS,
       restSeconds: 120,
       items: [
         reps("band-biceps-curl", TARGET_REPS),

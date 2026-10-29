@@ -14,6 +14,7 @@ import { useHistory } from "@/store/history";
 import { useHydrated } from "@/store/hydration";
 import { useLookup, useProgram } from "@/store/program";
 import { useSettings } from "@/store/settings";
+import { MIN_ROUNDS } from "@/data/program";
 
 function NumField({ label, value, onChange }: { label: string; value?: number; onChange: (v?: number) => void }) {
   return (
@@ -138,7 +139,7 @@ function BlockEditor({ weekday, block }: { weekday: Weekday; block: Block }) {
           <Stepper
             label={block.kind === "straight" ? "Setlar soni" : "Aylanishlar soni"}
             value={block.rounds}
-            min={1}
+            min={MIN_ROUNDS}
             max={10}
             onChange={(v) => setRounds(weekday, block.id, v)}
             suffix={block.kind === "straight" ? "set" : "aylanish"}

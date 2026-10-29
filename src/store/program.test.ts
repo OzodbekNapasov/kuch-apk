@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_PROGRAM } from "@/data/program";
 import type { Program } from "@/data/types";
-import { TRISET_REST_SEC, withDefaultDayIfEmpty, withoutWarmupCooldown, withRepsTarget, withTrisetRest } from "./program";
+import { TRISET_REST_SEC, withDefaultDayIfEmpty, withMinRounds, withoutWarmupCooldown, withRepsTarget, withTrisetRest } from "./program";
 
 describe("dastur migratsiyasi v7", () => {
   it("triset bloklarida dam 2 daqiqa, boshqa tahrirlar saqlanadi", () => {
@@ -71,5 +71,19 @@ describe("dastur migratsiyasi v10 — 25 takror", () => {
     expect(next[1].blocks[0].items[1]).toEqual({ exerciseId: "pushup", toFailure: true });
     const plank = all.find((p) => p.exerciseId === "plank")!;
     expect(plank.secondsMin).toBe(35);
+  });
+});
+
+describe("dastur migratsiyasi v11 — kamida 4 set", () => {
+  it("2–3 setli bloklar 4 ga, 4 dan ko'plari o'zgarmaydi", () => {
+    const old: Program = JSON.parse(JSON.stringify(DEFAULT_PROGRAM));
+    old[3].blocks[1].rounds = 3;
+    old[4].blocks[2].rounds = 2;
+    old[1].blocks[0].rounds = 6; // foydalanuvchi ko'paytirgan
+    const next = withMinRounds(old, 4);
+    expect(next[3].blocks[1].rounds).toBe(4);
+    expect(next[4].blocks[2].rounds).toBe(4);
+    expect(next[1].blocks[0].rounds).toBe(6);
+    for (const d of Object.values(next)) for (const b of d.blocks) expect(b.rounds).toBeGreaterThanOrEqual(4);
   });
 });

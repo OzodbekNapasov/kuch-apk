@@ -33,18 +33,24 @@ describe("haqiqiy dastur va kutubxona", () => {
   it("Dushanba (Push) — hujjatdagi tuzilma", () => {
     const mon = DEFAULT_PROGRAM[1];
     const summary = mon.blocks.map((b) => `${b.kind}:${b.rounds}:${b.items.length}:${b.restSeconds ?? "-"}`);
-    expect(summary).toEqual(["straight:4:3:90", "triset:4:3:120", "triset:4:3:120", "triset:2:3:120"]);
+    expect(summary).toEqual(["straight:4:3:90", "triset:4:3:120", "triset:4:3:120", "triset:4:3:120"]);
     // foydalanuvchi so'rovi: barcha takrorli mashqlar — 25
     expect(mon.blocks[0].items.map((p) => p.repsMin)).toEqual([25, 25, 25]);
   });
 
-  it("davomiylik: 25 takror bilan har kun 105 daqiqadan oshmaydi", () => {
-    for (const wd of [1, 3, 4] as const) {
-      const min = estimateDuration(buildSession(DEFAULT_PROGRAM[wd], S), S) / 60;
-      console.log(`${wd}-kun: ${min.toFixed(1)} daqiqa`);
+  // Foydalanuvchi so'rovi (25 takror × kamida 4 set) bilan kunlar 90 daqiqadan oshadi — test faqat keskin o'sishni ushlaydi.
+  it("davomiylik: 25 takror × kamida 4 set — har kun 60–150 daqiqa", () => {
+    const mins = ([1, 3, 4] as const).map((wd) => estimateDuration(buildSession(DEFAULT_PROGRAM[wd], S), S) / 60);
+    console.log(`kunlar: ${mins.map((m) => m.toFixed(1)).join(" / ")} daqiqa`);
+    for (const min of mins) {
       expect(min).toBeGreaterThan(60);
-      expect(min).toBeLessThanOrEqual(105);
+      expect(min).toBeLessThanOrEqual(150);
     }
+  });
+
+  it("har blokda kamida 4 set / aylana", () => {
+    for (const day of Object.values(DEFAULT_PROGRAM))
+      for (const b of day.blocks) expect(b.rounds, b.id).toBeGreaterThanOrEqual(4);
   });
 
   it("barcha takrorli mashqlar — 25 takror (vaqtlilar soniyada)", () => {
@@ -76,15 +82,15 @@ describe("haqiqiy dastur va kutubxona", () => {
     const summary = thu.blocks.map((b) => `${b.kind}:${b.rounds}:${b.items.length}:${b.restSeconds ?? "-"}`);
     expect(summary).toEqual([
       "straight:4:1:105",
-      "straight:3:1:75",
-      "straight:2:1:75",
-      "triset:3:3:120",
-      "straight:3:2:75",
-      "triset:2:3:120",
+      "straight:4:1:75",
+      "straight:4:1:75",
+      "triset:4:3:120",
+      "straight:4:2:75",
+      "triset:4:3:120",
     ]);
     // bir qo'l bilan tortish — har qo'lga alohida qadam
     const oneArm = buildSession(thu, S).filter((st) => st.kind === "work" && st.p.exerciseId === "one-arm-dumbbell-row");
-    expect(oneArm.map((st) => st.kind === "work" && st.side)).toEqual(["chap", "o'ng", "chap", "o'ng"]);
+    expect(oneArm.map((st) => st.kind === "work" && st.side)).toEqual(["chap", "o'ng", "chap", "o'ng", "chap", "o'ng", "chap", "o'ng"]);
   });
 
   it("Chorshanba (Oyoq + Qorin) — hujjatdagi tuzilma (qizish va sovushsiz)", () => {
@@ -92,11 +98,11 @@ describe("haqiqiy dastur va kutubxona", () => {
     const summary = wed.blocks.map((b) => `${b.kind}:${b.rounds}:${b.items.length}:${b.restSeconds ?? "-"}`);
     expect(summary).toEqual([
       "straight:4:1:90",
-      "straight:3:1:90",
-      "straight:3:1:60",
-      "triset:3:3:120",
-      "triset:2:3:120",
-      "triset:3:3:120",
+      "straight:4:1:90",
+      "straight:4:1:60",
+      "triset:4:3:120",
+      "triset:4:3:120",
+      "triset:4:3:120",
     ]);
     expect(wed.blocks[0].items.map((p) => p.exerciseId)).toEqual(["dumbbell-squat"]);
   });
