@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { embedUrl, loopEmbedUrl, parseTimestamp, parseYouTubeUrl, searchUrl } from "./youtube";
+import { embedUrl, loopEmbedUrl, parseTimestamp, parseYouTubeUrl, parseYTMessage, searchUrl, ytCommand, ytListening } from "./youtube";
 
 const ID = "dQw4w9WgXcQ";
 
@@ -56,6 +56,23 @@ describe("yordamchilar", () => {
     expect(q.get("controls")).toBe("0");
     expect(q.get("playsinline")).toBe("1");
     expect(q.get("enablejsapi")).toBe("1"); // teginishda playVideo buyrug'i uchun
+  });
+
+  it("parseYTMessage: holat va vaqt, begona xabarlar — null", () => {
+    expect(parseYTMessage(JSON.stringify({ event: "infoDelivery", info: { playerState: 1, currentTime: 4.2 } }))).toEqual({
+      event: "infoDelivery",
+      state: 1,
+      time: 4.2,
+    });
+    expect(parseYTMessage(JSON.stringify({ event: "onReady", info: null }))).toEqual({ event: "onReady" });
+    expect(parseYTMessage("salom")).toBeNull();
+    expect(parseYTMessage({ event: "x" })).toBeNull();
+    expect(parseYTMessage(JSON.stringify({ foo: 1 }))).toBeNull();
+  });
+
+  it("ytCommand / ytListening", () => {
+    expect(JSON.parse(ytCommand("seekTo", [0, true]))).toMatchObject({ event: "command", func: "seekTo", args: [0, true] });
+    expect(JSON.parse(ytListening())).toMatchObject({ event: "listening" });
   });
 
   it("searchUrl", () => {

@@ -75,6 +75,37 @@ export function loopEmbedUrl(ref: YouTubeRef): string {
   return `https://www.youtube-nocookie.com/embed/${ref.id}?${q.toString()}`;
 }
 
+/** Embed pleeri joylashgan origin (postMessage uchun). */
+export const YT_EMBED_ORIGIN = "https://www.youtube-nocookie.com";
+
+/** YouTube iframe protokoli: pleer holati (-1 boshlanmagan, 0 tugadi, 1 ijro, 2 pauza, 3 buferlash, 5 tayyor). */
+export interface YTMessage {
+  event: string;
+  state?: number;
+  time?: number;
+}
+
+/** Pleerdan kelgan xabarni tahlil qiladi; YouTube xabari bo'lmasa — null. */
+export function parseYTMessage(data: unknown): YTMessage | null {
+  if (typeof data !== "string") return null;
+  let d: unknown;
+  try {
+    d = JSON.parse(data);
+  } catch {
+    return null;
+  }
+  if (!d || typeof d !== "object" || typeof (d as { event?: unknown }).event !== "string") return null;
+  const { event, info } = d as { event: string; info?: { playerState?: unknown; currentTime?: unknown } | null };
+  const out: YTMessage = { event };
+  if (info && typeof info.playerState === "number") out.state = info.playerState;
+  if (info && typeof info.currentTime === "number") out.time = info.currentTime;
+  return out;
+}
+
+/** Pleerga yuboriladigan xabarlar: tanishuv ("listening") va buyruq. */
+export const ytListening = () => JSON.stringify({ event: "listening", id: 1, channel: "widget" });
+export const ytCommand = (func: string, args: unknown[] = []) => JSON.stringify({ event: "command", func, args, id: 1, channel: "widget" });
+
 export function thumbnailUrl(id: string): string {
   return `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
 }
