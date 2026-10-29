@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_PROGRAM } from "@/data/program";
 import type { Program } from "@/data/types";
-import { TRISET_REST_SEC, withTrisetRest } from "./program";
+import { TRISET_REST_SEC, withDefaultDayIfEmpty, withTrisetRest } from "./program";
 
 describe("dastur migratsiyasi v7", () => {
   it("triset bloklarida dam 2 daqiqa, boshqa tahrirlar saqlanadi", () => {
@@ -20,5 +20,21 @@ describe("dastur migratsiyasi v7", () => {
     expect(t.note).toBe(DEFAULT_PROGRAM[3].blocks.find((b) => b.id === tri.id)!.note);
     expect(next[3].blocks.find((b) => b.id === straight.id)!.restSeconds).toBe(45);
     expect(old[3].blocks.find((b) => b.id === tri.id)!.restSeconds).toBe(75); // asl obyekt o'zgarmaydi
+  });
+});
+
+describe("dastur migratsiyasi v8 — Payshanba", () => {
+  it("bo'sh Payshanbaga standart Pull Day qo'yiladi", () => {
+    const old: Program = { ...JSON.parse(JSON.stringify(DEFAULT_PROGRAM)), 4: { weekday: 4, title: "", blocks: [] } };
+    const next = withDefaultDayIfEmpty(old, 4);
+    expect(next[4]).toEqual(DEFAULT_PROGRAM[4]);
+    expect(next[4]).not.toBe(DEFAULT_PROGRAM[4]); // nusxa, standart obyekt emas
+    expect(next[1]).toBe(old[1]);
+  });
+
+  it("foydalanuvchi o'zi kiritgan Payshanbaga tegilmaydi", () => {
+    const custom: Program = JSON.parse(JSON.stringify(DEFAULT_PROGRAM));
+    custom[4] = { weekday: 4, title: "Mening kunim", blocks: [{ id: "x", kind: "straight", title: "X", rounds: 2, items: [{ exerciseId: "pushup", repsMin: 10, repsMax: 10 }] }] };
+    expect(withDefaultDayIfEmpty(custom, 4)).toBe(custom);
   });
 });

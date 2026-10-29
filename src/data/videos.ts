@@ -41,4 +41,24 @@ export const EXERCISE_VIDEOS: Record<string, YouTubeRef> = {
   plank: { id: "q4rDeHYMcIg" }, // PureGym · Plank
   "lying-knee-tuck": { id: "Xz_IntYGGrs" }, // Formidable S&C · Lying Knee Tuck
   "bicycle-crunch": { id: "wnuLak2onoA" }, // PureGym · Bicycle crunch
+  // ── Payshanba: qizish ── (2026-10-29 tekshirilgan)
+  "shoulder-elbow-circles": { id: "YOcnebfJgeU" }, // The Kettlebell Dude · shoulder elbow circles
+  "bodyweight-bent-over-row": { id: "pH3JPmuQf6k" }, // PhysioSpace · BodyWeight Bent Over Row
+  // ── Payshanba: orqa va orqa yelka ──
+  "dumbbell-bent-over-row": { id: "6gvmcqr226U" }, // PureGym · Dumbbell Bent Over Row
+  "seated-band-row": { id: "IjcDCVPChB8" }, // Fitness My Life · Seated Row With Resistance Band
+  "one-arm-dumbbell-row": { id: "ZRSGpBUVcNw" }, // PureGym · Single Arm Dumbbell Rows
+  "bent-over-reverse-fly": { id: "evXOlgLTPCw" }, // daniellagimodierept · Bent Over Dumbbell Reverse Fly
+  "band-wide-row": { id: "AhnOH_GSAWg" }, // The Fitness Life · Home rear delt row with band (door attachment)
+  // ── Payshanba: biceps ──
+  "alternating-dumbbell-curl": { id: "jcA6wqA2Qso" }, // One Minute Tutorial · Alternating Dumbbell Curls
+  "hammer-curl": { id: "OPqe0kCxmR8" }, // One Minute Tutorial · Dumbbell Hammer Curls
+  "band-biceps-curl": { id: "3g-1J2KkX_8" }, // FitnessBlender · Band Bicep Curl
+  "slow-eccentric-curl": { id: "s3myFH0kx7M" }, // Elite Performance Institute · Eccentric Bicep Curl
+  "isometric-curl-hold": { id: "wc0RMZdirU4" }, // The Millennial Sports Dropout · Dumbbell Isometric Curl
+  // ── Payshanba: sovush ──
+  "childs-pose-lat-stretch": { id: "2pkLUbN34GI" }, // Functional Bodybuilding · Childs Pose with Lat Stretch
+  "standing-biceps-stretch": { id: "_pIFGnF7Mfg" }, // CTPO PhysicalTherapy · Standing Bicep Stretching
+  "cross-body-shoulder-stretch": { id: "Pg0JvLSfWwM" }, // OriGym · Cross Body Shoulder Stretch
+  "diaphragmatic-breathing": { id: "6YB0pv3iv0g" }, // Rehab My Patient · Diaphragmatic breathing lying
 };

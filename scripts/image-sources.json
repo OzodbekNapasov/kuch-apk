@@ -24,5 +24,18 @@
   "band-kickback": "Hip_Extension_with_Bands",
   "plank": "Plank",
   "lying-knee-tuck": "Leg_Pull-In",
-  "bicycle-crunch": "Air_Bike"
+  "bicycle-crunch": "Air_Bike",
+  "shoulder-elbow-circles": "Elbow_Circles",
+  "dumbbell-bent-over-row": "Bent_Over_Two-Dumbbell_Row",
+  "seated-band-row": "Seated_Cable_Rows",
+  "one-arm-dumbbell-row": "One-Arm_Dumbbell_Row",
+  "bent-over-reverse-fly": "Seated_Bent-Over_Rear_Delt_Raise",
+  "band-wide-row": "Cable_Rope_Rear-Delt_Rows",
+  "alternating-dumbbell-curl": "Dumbbell_Alternate_Bicep_Curl",
+  "hammer-curl": "Hammer_Curls",
+  "band-biceps-curl": "Standing_Biceps_Cable_Curl",
+  "slow-eccentric-curl": "Dumbbell_Bicep_Curl",
+  "childs-pose-lat-stretch": "Childs_Pose",
+  "standing-biceps-stretch": "Standing_Biceps_Stretch",
+  "cross-body-shoulder-stretch": "Shoulder_Stretch"
 }

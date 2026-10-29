@@ -22,6 +22,18 @@ const stand = (over: Partial<Pose> = {}): Pose => ({
   ...over,
 });
 
+// Egilgan holat (Payshanba): gavda 45° oldinga (135°), tizzalar yengil bukilgan.
+const hinge = (arms: Pose["arms"]): Pose => ({
+  anchor: { joint: "ankleN", at: [104, ANKLE_Y] },
+  torso: 135,
+  head: 10,
+  arms,
+  legs: [
+    [22, -8],
+    [18, -10],
+  ],
+});
+
 export const FIGURES: Record<string, FigureSpec> = {
   // Foydalanuvchi mashqlari va zaxira uchun
   default: {
@@ -151,6 +163,70 @@ export const FIGURES: Record<string, FigureSpec> = {
     },
     duration: 4,
     props: [{ type: "wall", x: 65, top: 30 }],
+  },
+
+  // ───────── Payshanba ─────────
+  // Vaznsiz egilib tortish: qo'llar osilgan → tirsaklar orqaga, kuraklar qisilgan
+  "bodyweight-bent-over-row": {
+    a: hinge([
+      [2, 0],
+      [-2, 0],
+    ]),
+    b: hinge([
+      [-70, 0],
+      [-66, 2],
+    ]),
+    duration: 2.5,
+  },
+
+  // 90° da ushlab turish: tirsak tanada, bilak polga parallel (deyarli harakatsiz — faqat qisish)
+  "isometric-curl-hold": {
+    a: stand({
+      arms: [
+        [4, 92],
+        [0, 88],
+      ],
+    }),
+    b: stand({
+      arms: [
+        [5, 86],
+        [1, 83],
+      ],
+    }),
+    duration: 3,
+    props: [
+      { type: "dumbbell", at: "handN" },
+      { type: "dumbbell", at: "handF" },
+    ],
+  },
+
+  // Chalqancha yotib nafas: tizzalar bukilgan, qo'l qorinda; nafas olishda qorin biroz ko'tariladi
+  "diaphragmatic-breathing": {
+    a: {
+      anchor: { joint: "hip", at: [92, 170] },
+      torso: -90,
+      arms: [
+        [80, 106],
+        [86, 112],
+      ],
+      legs: [
+        [135, 10],
+        [140, 12],
+      ],
+    },
+    b: {
+      anchor: { joint: "hip", at: [92, 170] },
+      torso: -93,
+      arms: [
+        [78, 100],
+        [84, 107],
+      ],
+      legs: [
+        [135, 10],
+        [140, 12],
+      ],
+    },
+    duration: 10,
   },
 };
 

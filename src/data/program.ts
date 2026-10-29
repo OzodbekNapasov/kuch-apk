@@ -155,9 +155,102 @@ const wednesday: WorkoutDay = {
   ],
 };
 
+// ── PAYSHANBA — Pull Day (Payshanba_Pull_Day_qollanma.docx) ──
+// Maqsad: orqa, biceps, orqa yelka · Jihozlar: 2 ta 6 kg gantel va rezina · Reja: ~80 daqiqa (90 dan zaxira bilan)
+const thursday: WorkoutDay = {
+  weekday: 4,
+  title: "Pull — orqa + biceps + orqa yelka",
+  blocks: [
+    {
+      id: "thu-warmup",
+      kind: "warmup",
+      title: "Qizish",
+      rounds: 1,
+      items: [
+        secs("march-or-light-jumps", 120),
+        secs("shoulder-elbow-circles", 120),
+        secs("band-warmup-pulls", 180),
+        secs("bodyweight-bent-over-row", 180),
+      ],
+      note: "Tortish mashqlaridan oldin yelka va tirsaklarni yaxshi qizdiring; rezina eng yengili bo'lsin.",
+    },
+    {
+      id: "thu-bent-row",
+      kind: "straight",
+      title: "Orqa — gantellar bilan egilib tortish",
+      rounds: 4,
+      restSeconds: 105,
+      items: [reps("dumbbell-bent-over-row", 12, 20)],
+      note: "Bel tekis, chanoq orqada. Tezlik 1-1-3: tortish, 1 soniya qisish, 3 soniya tushirish. Setlar orasida 90–120 soniya dam.",
+    },
+    {
+      id: "thu-seated-row",
+      kind: "straight",
+      title: "Orqa — rezina bilan o'tirib tortish",
+      rounds: 3,
+      restSeconds: 75,
+      items: [reps("seated-band-row", 12, 20)],
+      note: "Rezinani oyoqlarga bir marta o'rang, poyabzal kiying. Gavda vertikal, qisqargan holatda 2 soniya ushlang.",
+    },
+    {
+      id: "thu-one-arm-row",
+      kind: "straight",
+      title: "Orqa — bir qo'l bilan gantel tortish",
+      rounds: 2,
+      restSeconds: 75,
+      items: [reps("one-arm-dumbbell-row", 12, 15)],
+      note: "Avval bir qo'l, darhol ikkinchi qo'l — keyin dam. Gantelni son tomon torting, gavda burilmasin.",
+    },
+    {
+      id: "thu-rear-delt-triset",
+      kind: "triset",
+      title: "Triset A — orqa yelka",
+      rounds: 3,
+      restSeconds: 120,
+      items: [reps("band-face-pull", 12, 20), reps("bent-over-reverse-fly", 12, 18), reps("band-wide-row", 12, 20)],
+      note: "Uch mashq ketma-ket, oraliqda faqat jihoz almashtirish. Aylana tugagach 2 daqiqa dam. 6 kg og'ir bo'lsa, orqa yelka ko'tarishda tirsakni 90° ga buking.",
+    },
+    {
+      id: "thu-biceps",
+      kind: "straight",
+      title: "Biceps — asosiy mashqlar",
+      rounds: 3,
+      restSeconds: 75,
+      items: [reps("alternating-dumbbell-curl", 10, 15), reps("hammer-curl", 10, 15)],
+      note: "Takrorlar har qo'lga. Tirsak tanaga yaqin, bel tebranmaydi; 3 soniyada tushiring.",
+    },
+    {
+      id: "thu-biceps-triset",
+      kind: "triset",
+      title: "Triset B — biceps",
+      rounds: 2,
+      restSeconds: 120,
+      items: [
+        reps("band-biceps-curl", 12, 20),
+        reps("slow-eccentric-curl", 8, 12),
+        { exerciseId: "isometric-curl-hold", secondsMin: 20, secondsMax: 30 },
+      ],
+      note: "Rezina curl → 4–5 soniyada tushiriladigan curl → 90° da ushlab turish. Aylana tugagach 2 daqiqa dam. Tirsakda og'riq bo'lsa, to'xtating.",
+    },
+    {
+      id: "thu-cooldown",
+      kind: "cooldown",
+      title: "Sovush",
+      rounds: 1,
+      items: [
+        secs("childs-pose-lat-stretch", 70),
+        secs("standing-biceps-stretch", 45),
+        secs("cross-body-shoulder-stretch", 30),
+        secs("diaphragmatic-breathing", 90),
+      ],
+      note: "Cho'zilishlar yengil, og'riqsiz. Oxirida 4 soniya nafas olib, 6 soniya chiqaring.",
+    },
+  ],
+};
+
 export const DEFAULT_PROGRAM: Program = {
   1: monday,
   3: wednesday,
-  4: empty(4),
+  4: thursday,
   6: empty(6),
 };

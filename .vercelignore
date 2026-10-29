@@ -1,0 +1,7 @@
+# Ilova build'iga kerak bo'lmagan shaxsiy hujjatlar Vercel'ga yuklanmaydi
+*.docx
+*.pdf
+Chorshanba.txt
+mashq-platformasi-prompt.md
+start.bat
+.claude/

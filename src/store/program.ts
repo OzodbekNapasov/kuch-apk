@@ -3,7 +3,7 @@ import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { DEFAULT_PROGRAM } from "@/data/program";
 import { EXERCISE_MAP } from "@/data/library";
-import type { Block, Exercise, Prescription, Program, Weekday } from "@/data/types";
+import { isEmptyDay, type Block, type Exercise, type Prescription, type Program, type Weekday } from "@/data/types";
 
 export interface ProgramData {
   program: Program;
@@ -28,6 +28,12 @@ interface ProgramStore extends ProgramData {
 const clone = <T,>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
 
 export const TRISET_REST_SEC = 120;
+
+/** Yangi kun dasturi: saqlangan kun bo'sh bo'lsa — standart dastur qo'yiladi (foydalanuvchi tahriri bo'lsa tegilmaydi). */
+export function withDefaultDayIfEmpty(program: Program, wd: Weekday): Program {
+  if (program[wd] && !isEmptyDay(program[wd])) return program;
+  return { ...program, [wd]: clone(DEFAULT_PROGRAM[wd]) };
+}
 
 /** v7 migratsiyasi: triset bloklarida dam 2 daqiqa; eslatma (UI'da tahrirlanmaydi) standart dasturdagisiga yangilanadi. */
 export function withTrisetRest(program: Program): Program {
@@ -120,12 +126,15 @@ export const useProgram = create<ProgramStore>()(
       // v5: Dushanba — foydalanuvchining "Push" dasturi.
       // v6: Chorshanba — foydalanuvchining "Oyoq + qorin" dasturi (sovushsiz).
       // v7: har triset aylanasidan keyin 2 daqiqa dam (mashqlar va boshqa tahrirlar saqlanadi).
-      version: 7,
+      // v8: Payshanba — foydalanuvchining "Pull Day" dasturi (kun bo'sh bo'lsa qo'shiladi).
+      version: 8,
       migrate: (persisted, version) => {
         const s = (persisted ?? {}) as Partial<ProgramData>;
-        if (version < 6) return { program: clone(DEFAULT_PROGRAM), customExercises: s.customExercises ?? {} };
-        if (version < 7 && s.program) return { ...s, program: withTrisetRest(s.program) } as ProgramData;
-        return s as ProgramData;
+        if (version < 6 || !s.program) return { program: clone(DEFAULT_PROGRAM), customExercises: s.customExercises ?? {} };
+        let program = s.program;
+        if (version < 7) program = withTrisetRest(program);
+        if (version < 8) program = withDefaultDayIfEmpty(program, 4);
+        return { ...s, program } as ProgramData;
       },
       storage: createJSONStorage(() => localStorage),
       skipHydration: true,

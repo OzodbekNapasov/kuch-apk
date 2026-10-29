@@ -101,5 +101,57 @@
   "bicycle-crunch": [
     "/exercises/bicycle-crunch/0.jpg",
     "/exercises/bicycle-crunch/1.jpg"
+  ],
+  "shoulder-elbow-circles": [
+    "/exercises/shoulder-elbow-circles/0.jpg",
+    "/exercises/shoulder-elbow-circles/1.jpg"
+  ],
+  "dumbbell-bent-over-row": [
+    "/exercises/dumbbell-bent-over-row/0.jpg",
+    "/exercises/dumbbell-bent-over-row/1.jpg"
+  ],
+  "seated-band-row": [
+    "/exercises/seated-band-row/0.jpg",
+    "/exercises/seated-band-row/1.jpg"
+  ],
+  "one-arm-dumbbell-row": [
+    "/exercises/one-arm-dumbbell-row/0.jpg",
+    "/exercises/one-arm-dumbbell-row/1.jpg"
+  ],
+  "bent-over-reverse-fly": [
+    "/exercises/bent-over-reverse-fly/0.jpg",
+    "/exercises/bent-over-reverse-fly/1.jpg"
+  ],
+  "band-wide-row": [
+    "/exercises/band-wide-row/0.jpg",
+    "/exercises/band-wide-row/1.jpg"
+  ],
+  "alternating-dumbbell-curl": [
+    "/exercises/alternating-dumbbell-curl/0.jpg",
+    "/exercises/alternating-dumbbell-curl/1.jpg"
+  ],
+  "hammer-curl": [
+    "/exercises/hammer-curl/0.jpg",
+    "/exercises/hammer-curl/1.jpg"
+  ],
+  "band-biceps-curl": [
+    "/exercises/band-biceps-curl/0.jpg",
+    "/exercises/band-biceps-curl/1.jpg"
+  ],
+  "slow-eccentric-curl": [
+    "/exercises/slow-eccentric-curl/0.jpg",
+    "/exercises/slow-eccentric-curl/1.jpg"
+  ],
+  "childs-pose-lat-stretch": [
+    "/exercises/childs-pose-lat-stretch/0.jpg",
+    "/exercises/childs-pose-lat-stretch/1.jpg"
+  ],
+  "standing-biceps-stretch": [
+    "/exercises/standing-biceps-stretch/0.jpg",
+    "/exercises/standing-biceps-stretch/1.jpg"
+  ],
+  "cross-body-shoulder-stretch": [
+    "/exercises/cross-body-shoulder-stretch/0.jpg",
+    "/exercises/cross-body-shoulder-stretch/1.jpg"
   ]
 }

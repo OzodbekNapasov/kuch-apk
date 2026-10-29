@@ -48,13 +48,40 @@ describe("haqiqiy dastur va kutubxona", () => {
   });
 
   it("har triset aylanasidan keyin 2 daqiqa dam", () => {
-    for (const wd of [1, 3] as const) {
+    for (const wd of [1, 3, 4] as const) {
       const steps = buildSession(DEFAULT_PROGRAM[wd], S);
       const trisetIds = new Set(DEFAULT_PROGRAM[wd].blocks.filter((b) => b.kind === "triset").map((b) => b.id));
       const rests = steps.filter((st) => st.kind === "rest" && st.reason === "round" && trisetIds.has(st.blockId));
       expect(rests.length).toBeGreaterThan(0);
       expect(rests.every((st) => st.kind === "rest" && st.seconds === 120)).toBe(true);
     }
+  });
+
+  it("Payshanba (Pull Day) — qo'llanmadagi tuzilma", () => {
+    const thu = DEFAULT_PROGRAM[4];
+    const summary = thu.blocks.map((b) => `${b.kind}:${b.rounds}:${b.items.length}:${b.restSeconds ?? "-"}`);
+    expect(summary).toEqual([
+      "warmup:1:4:-",
+      "straight:4:1:105",
+      "straight:3:1:75",
+      "straight:2:1:75",
+      "triset:3:3:120",
+      "straight:3:2:75",
+      "triset:2:3:120",
+      "cooldown:1:4:-",
+    ]);
+    // qizish 2 + 2 + 3 + 3 daqiqa
+    expect(thu.blocks[0].items.map((p) => p.secondsMin)).toEqual([120, 120, 180, 180]);
+    // bir qo'l bilan tortish — har qo'lga alohida qadam
+    const oneArm = buildSession(thu, S).filter((st) => st.kind === "work" && st.p.exerciseId === "one-arm-dumbbell-row");
+    expect(oneArm.map((st) => st.kind === "work" && st.side)).toEqual(["chap", "o'ng", "chap", "o'ng"]);
+  });
+
+  it("Payshanba 90 daqiqaga sig'adi", () => {
+    const sec = estimateDuration(buildSession(DEFAULT_PROGRAM[4], S), S);
+    console.log(`Payshanba: ${(sec / 60).toFixed(1)} daqiqa`);
+    expect(sec / 60).toBeGreaterThan(60);
+    expect(sec / 60).toBeLessThanOrEqual(90);
   });
 
   it("Chorshanba (Oyoq + Qorin) — hujjatdagi tuzilma (sovushsiz)", () => {

@@ -5,7 +5,8 @@
 // (internet bo'lsa src/data/videos.ts dagi demo video ko'rsatiladi).
 //
 // Har mos kelish ko'zdan kechirilgan. Mos rasm yo'q mashqlar (wall-sit, high-knees-march, single-leg-calf-raise,
-// march-or-light-jumps) bu ro'yxatda yo'q — ular uchun src/data/poses.ts dagi stick figure ishlatiladi.
+// march-or-light-jumps, bodyweight-bent-over-row, isometric-curl-hold, diaphragmatic-breathing) bu ro'yxatda yo'q —
+// ular uchun src/data/poses.ts dagi stick figure ishlatiladi.
 //
 // Ishga tushirish: npm run images
 import fs from "node:fs/promises";
@@ -45,6 +46,23 @@ export const IMAGE_MAP = {
   plank: ["Plank", "aniq — faqat plank holati (0-kadrda tizzada o'tirgan)", [1]],
   "lying-knee-tuck": ["Leg_Pull-In", "aniq (yotib, tizzalar ko'krakka)"],
   "bicycle-crunch": ["Air_Bike", "aniq"],
+  // Payshanba — qizish
+  "shoulder-elbow-circles": ["Elbow_Circles", "aniq (tirsak aylantirish)"],
+  // Payshanba — orqa va orqa yelka
+  "dumbbell-bent-over-row": ["Bent_Over_Two-Dumbbell_Row", "aniq"],
+  "seated-band-row": ["Seated_Cable_Rows", "o'xshash: rezina o'rniga kabel, harakat bir xil"],
+  "one-arm-dumbbell-row": ["One-Arm_Dumbbell_Row", "aniq (stul o'rniga skameyka)"],
+  "bent-over-reverse-fly": ["Seated_Bent-Over_Rear_Delt_Raise", "aniq (o'tirib egilgan varianti)"],
+  "band-wide-row": ["Cable_Rope_Rear-Delt_Rows", "o'xshash: rezina o'rniga kabel, harakat bir xil"],
+  // Payshanba — biceps
+  "alternating-dumbbell-curl": ["Dumbbell_Alternate_Bicep_Curl", "aniq"],
+  "hammer-curl": ["Hammer_Curls", "aniq"],
+  "band-biceps-curl": ["Standing_Biceps_Cable_Curl", "o'xshash: rezina o'rniga kabel, harakat bir xil"],
+  "slow-eccentric-curl": ["Dumbbell_Bicep_Curl", "aniq (tempo ekranda ko'rsatiladi)"],
+  // Payshanba — sovush
+  "childs-pose-lat-stretch": ["Childs_Pose", "aniq"],
+  "standing-biceps-stretch": ["Standing_Biceps_Stretch", "aniq"],
+  "cross-body-shoulder-stretch": ["Shoulder_Stretch", "aniq"],
 };
 
 async function download(url, file) {
