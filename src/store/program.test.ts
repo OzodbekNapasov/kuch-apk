@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_PROGRAM } from "@/data/program";
 import type { Program } from "@/data/types";
-import { TRISET_REST_SEC, withDefaultDayIfEmpty, withoutWarmupCooldown, withTrisetRest } from "./program";
+import { TRISET_REST_SEC, withDefaultDayIfEmpty, withoutWarmupCooldown, withRepsTarget, withTrisetRest } from "./program";
 
 describe("dastur migratsiyasi v7", () => {
   it("triset bloklarida dam 2 daqiqa, boshqa tahrirlar saqlanadi", () => {
@@ -51,5 +51,25 @@ describe("dastur migratsiyasi v9 — qizish va sovushsiz", () => {
     }
     expect(next[1].blocks[0].rounds).toBe(6);
     expect(next[1].blocks).toHaveLength(DEFAULT_PROGRAM[1].blocks.length);
+  });
+});
+
+describe("dastur migratsiyasi v10 — 25 takror", () => {
+  it("takrorli mashqlar 25 ga, vaqtli va maksimum o'zgarmaydi", () => {
+    const old: Program = JSON.parse(JSON.stringify(DEFAULT_PROGRAM));
+    const items = old[3].blocks.flatMap((b) => b.items);
+    items[0].repsMin = 12;
+    items[0].repsMax = 20;
+    old[1].blocks[0].items[1] = { exerciseId: "pushup", toFailure: true };
+    const next = withRepsTarget(old, 25);
+    const all = Object.values(next).flatMap((d) => d.blocks.flatMap((b) => b.items));
+    for (const p of all) {
+      if (p.toFailure) expect(p.repsMin).toBeUndefined();
+      else if (p.secondsMin != null) expect(p.repsMin).toBeUndefined();
+      else expect([p.repsMin, p.repsMax]).toEqual([25, 25]);
+    }
+    expect(next[1].blocks[0].items[1]).toEqual({ exerciseId: "pushup", toFailure: true });
+    const plank = all.find((p) => p.exerciseId === "plank")!;
+    expect(plank.secondsMin).toBe(35);
   });
 });

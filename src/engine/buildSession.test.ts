@@ -34,15 +34,25 @@ describe("haqiqiy dastur va kutubxona", () => {
     const mon = DEFAULT_PROGRAM[1];
     const summary = mon.blocks.map((b) => `${b.kind}:${b.rounds}:${b.items.length}:${b.restSeconds ?? "-"}`);
     expect(summary).toEqual(["straight:4:3:90", "triset:4:3:120", "triset:4:3:120", "triset:2:3:120"]);
-    // ko'krak asosiy: 4 × 25 / 20 / 25
-    expect(mon.blocks[0].items.map((p) => p.repsMin)).toEqual([25, 20, 25]);
+    // foydalanuvchi so'rovi: barcha takrorli mashqlar — 25
+    expect(mon.blocks[0].items.map((p) => p.repsMin)).toEqual([25, 25, 25]);
   });
 
-  it("Dushanba 90 daqiqaga sig'adi (qizishsiz)", () => {
-    const sec = estimateDuration(buildSession(DEFAULT_PROGRAM[1], S), S);
-    console.log(`Dushanba: ${(sec / 60).toFixed(1)} daqiqa`);
-    expect(sec / 60).toBeGreaterThan(60);
-    expect(sec / 60).toBeLessThanOrEqual(90);
+  it("davomiylik: 25 takror bilan har kun 105 daqiqadan oshmaydi", () => {
+    for (const wd of [1, 3, 4] as const) {
+      const min = estimateDuration(buildSession(DEFAULT_PROGRAM[wd], S), S) / 60;
+      console.log(`${wd}-kun: ${min.toFixed(1)} daqiqa`);
+      expect(min).toBeGreaterThan(60);
+      expect(min).toBeLessThanOrEqual(105);
+    }
+  });
+
+  it("barcha takrorli mashqlar — 25 takror (vaqtlilar soniyada)", () => {
+    for (const day of Object.values(DEFAULT_PROGRAM))
+      for (const p of day.blocks.flatMap((b) => b.items)) {
+        if (p.secondsMin != null) expect(p.repsMin, p.exerciseId).toBeUndefined();
+        else expect([p.repsMin, p.repsMax], p.exerciseId).toEqual([25, 25]);
+      }
   });
 
   it("hech bir kunda qizish va sovush bloki yo'q", () => {
@@ -77,13 +87,6 @@ describe("haqiqiy dastur va kutubxona", () => {
     expect(oneArm.map((st) => st.kind === "work" && st.side)).toEqual(["chap", "o'ng", "chap", "o'ng"]);
   });
 
-  it("Payshanba 90 daqiqaga sig'adi", () => {
-    const sec = estimateDuration(buildSession(DEFAULT_PROGRAM[4], S), S);
-    console.log(`Payshanba: ${(sec / 60).toFixed(1)} daqiqa`);
-    expect(sec / 60).toBeGreaterThan(60);
-    expect(sec / 60).toBeLessThanOrEqual(90);
-  });
-
   it("Chorshanba (Oyoq + Qorin) — hujjatdagi tuzilma (qizish va sovushsiz)", () => {
     const wed = DEFAULT_PROGRAM[3];
     const summary = wed.blocks.map((b) => `${b.kind}:${b.rounds}:${b.items.length}:${b.restSeconds ?? "-"}`);
@@ -95,7 +98,7 @@ describe("haqiqiy dastur va kutubxona", () => {
       "triset:2:3:120",
       "triset:3:3:120",
     ]);
-    expect(wed.blocks[0].items.map((p) => p.repsMin)).toEqual([12]); // gantel bilan squat
+    expect(wed.blocks[0].items.map((p) => p.exerciseId)).toEqual(["dumbbell-squat"]);
   });
 
   it("mashg'ulot tayyorlanishdan keyin darhol asosiy mashq bilan boshlanadi; oddiy setlar orasida 90 s", () => {

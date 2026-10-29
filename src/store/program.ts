@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
-import { DEFAULT_PROGRAM } from "@/data/program";
+import { DEFAULT_PROGRAM, TARGET_REPS } from "@/data/program";
 import { EXERCISE_MAP } from "@/data/library";
 import { isEmptyDay, type Block, type Exercise, type Prescription, type Program, type Weekday } from "@/data/types";
 
@@ -28,6 +28,21 @@ interface ProgramStore extends ProgramData {
 const clone = <T,>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
 
 export const TRISET_REST_SEC = 120;
+
+/** v10 migratsiyasi: takrorli mashqlar (vaqtli va "maksimum"dan tashqari) — aniq `reps` takror. */
+export function withRepsTarget(program: Program, reps: number): Program {
+  const out = { ...program };
+  for (const wd of Object.keys(out) as unknown as Weekday[]) {
+    out[wd] = {
+      ...out[wd],
+      blocks: out[wd].blocks.map((b) => ({
+        ...b,
+        items: b.items.map((p) => (p.toFailure || (p.repsMin == null && p.repsMax == null) ? p : { ...p, repsMin: reps, repsMax: reps })),
+      })),
+    };
+  }
+  return out;
+}
 
 /** v9 migratsiyasi: qizish va sovush bloklari olib tashlanadi, qolgan bloklar va tahrirlar o'zgarmaydi. */
 export function withoutWarmupCooldown(program: Program): Program {
@@ -137,7 +152,8 @@ export const useProgram = create<ProgramStore>()(
       // v7: har triset aylanasidan keyin 2 daqiqa dam (mashqlar va boshqa tahrirlar saqlanadi).
       // v8: Payshanba — foydalanuvchining "Pull Day" dasturi (kun bo'sh bo'lsa qo'shiladi).
       // v9: foydalanuvchi so'rovi bilan barcha kunlardan qizish va sovush bloklari olib tashlandi.
-      version: 9,
+      // v10: foydalanuvchi so'rovi bilan barcha takrorli mashqlar — 25 takror.
+      version: 10,
       migrate: (persisted, version) => {
         const s = (persisted ?? {}) as Partial<ProgramData>;
         if (version < 6 || !s.program) return { program: clone(DEFAULT_PROGRAM), customExercises: s.customExercises ?? {} };
@@ -145,6 +161,7 @@ export const useProgram = create<ProgramStore>()(
         if (version < 7) program = withTrisetRest(program);
         if (version < 8) program = withDefaultDayIfEmpty(program, 4);
         if (version < 9) program = withoutWarmupCooldown(program);
+        if (version < 10) program = withRepsTarget(program, TARGET_REPS);
         return { ...s, program } as ProgramData;
       },
       storage: createJSONStorage(() => localStorage),

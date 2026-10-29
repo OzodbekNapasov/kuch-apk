@@ -5,6 +5,9 @@ import type { Prescription, Program, WorkoutDay } from "./types";
  * Har kun: { weekday, title, blocks: Block[] } (Block — "warmup" | "triset" | "straight" | "cooldown").
  */
 
+/** Foydalanuvchi so'rovi: barcha takrorli mashqlar — 25 takror (diapazonsiz). */
+export const TARGET_REPS = 25;
+
 const reps = (exerciseId: string, min: number, max: number = min): Prescription => ({ exerciseId, repsMin: min, repsMax: max });
 const secs = (exerciseId: string, seconds: number): Prescription => ({ exerciseId, secondsMin: seconds, secondsMax: seconds });
 
@@ -22,7 +25,7 @@ const monday: WorkoutDay = {
       title: "Ko'krak — asosiy mashqlar",
       rounds: 4,
       restSeconds: 90,
-      items: [reps("dumbbell-floor-press", 25), reps("pushup", 20), reps("dumbbell-floor-fly", 25)],
+      items: [reps("dumbbell-floor-press", TARGET_REPS), reps("pushup", TARGET_REPS), reps("dumbbell-floor-fly", TARGET_REPS)],
       note: "Fly mashqida tirsaklar biroz bukilgan bo'lsin. Yelkada noqulaylik sezilsa, mashqni to'xtating.",
     },
     {
@@ -31,7 +34,7 @@ const monday: WorkoutDay = {
       title: "Yelka triset",
       rounds: 4,
       restSeconds: 120,
-      items: [reps("dumbbell-shoulder-press", 15), reps("lateral-raise", 20), reps("band-face-pull", 20)],
+      items: [reps("dumbbell-shoulder-press", TARGET_REPS), reps("lateral-raise", TARGET_REPS), reps("band-face-pull", TARGET_REPS)],
       note: "Uch mashqni ketma-ket bajaring; har aylana tugagach 2 daqiqa dam oling. Pressda belni ortiqcha qayirmang, gantellarni siltamang.",
     },
     {
@@ -40,7 +43,7 @@ const monday: WorkoutDay = {
       title: "Triceps triset",
       rounds: 4,
       restSeconds: 120,
-      items: [reps("one-arm-overhead-extension", 10), reps("band-triceps-pushdown", 12, 20), reps("close-grip-pushup", 12)],
+      items: [reps("one-arm-overhead-extension", TARGET_REPS), reps("band-triceps-pushdown", TARGET_REPS), reps("close-grip-pushup", TARGET_REPS)],
       note: "Har aylana tugagach 2 daqiqa dam oling. Bilak yoki yelka og'risa, tor otjimaniyani rezina bilan triceps yozishga almashtiring.",
     },
     {
@@ -49,7 +52,7 @@ const monday: WorkoutDay = {
       title: "Ko'krak — yakuniy triset",
       rounds: 2,
       restSeconds: 120,
-      items: [reps("band-chest-press", 20), reps("slow-negative-pushup", 12), reps("dumbbell-floor-press", 15)],
+      items: [reps("band-chest-press", TARGET_REPS), reps("slow-negative-pushup", TARGET_REPS), reps("dumbbell-floor-press", TARGET_REPS)],
       note: "2 aylana bajaring. Mashqlar orasida qisqa tanaffus, aylana tugagach 2 daqiqa dam. Texnika buzilsa, takrorlarni kamaytiring.",
     },
   ],
@@ -67,7 +70,7 @@ const wednesday: WorkoutDay = {
       title: "Oyoq — gantel bilan squat",
       rounds: 4,
       restSeconds: 90,
-      items: [reps("dumbbell-squat", 12, 20)],
+      items: [reps("dumbbell-squat", TARGET_REPS)],
       note: "Tizzalar oyoq uchi yo'nalishida tursin, tovonni ko'tarmang. Setlar orasida 90 soniya dam oling.",
     },
     {
@@ -76,7 +79,7 @@ const wednesday: WorkoutDay = {
       title: "Oyoq orqasi — Ruminiya deadlifti",
       rounds: 3,
       restSeconds: 90,
-      items: [reps("dumbbell-romanian-deadlift", 12, 20)],
+      items: [reps("dumbbell-romanian-deadlift", TARGET_REPS)],
       note: "Chanoqni orqaga suring (hip hinge), bel tekis bo'lsin, son orqasi cho'zilishini his qiling.",
     },
     {
@@ -85,7 +88,7 @@ const wednesday: WorkoutDay = {
       title: "Boldir — gantel bilan boldir ko'tarish",
       rounds: 3,
       restSeconds: 60,
-      items: [reps("dumbbell-calf-raise", 15, 25)],
+      items: [reps("dumbbell-calf-raise", TARGET_REPS)],
       note: "Yuqori nuqtada 1 soniya to'xtab qattiq qising, nazorat bilan sekin tushiring.",
     },
     {
@@ -95,9 +98,9 @@ const wednesday: WorkoutDay = {
       rounds: 3,
       restSeconds: 120,
       items: [
-        reps("reverse-lunge", 10, 12),
-        reps("dumbbell-glute-bridge", 15, 20),
-        reps("air-squat", 15, 20),
+        reps("reverse-lunge", TARGET_REPS),
+        reps("dumbbell-glute-bridge", TARGET_REPS),
+        reps("air-squat", TARGET_REPS),
       ],
       note: "Uchta mashqni ketma-ket bajaring. Aylana tugagach 2 daqiqa dam oling.",
     },
@@ -108,8 +111,8 @@ const wednesday: WorkoutDay = {
       rounds: 2,
       restSeconds: 120,
       items: [
-        reps("band-kickback", 12, 15),
-        reps("single-leg-calf-raise", 12, 20),
+        reps("band-kickback", TARGET_REPS),
+        reps("single-leg-calf-raise", TARGET_REPS),
         secs("wall-sit", 35),
       ],
       note: "Har aylana tugagach 2 daqiqa dam oling.",
@@ -122,8 +125,8 @@ const wednesday: WorkoutDay = {
       restSeconds: 120,
       items: [
         secs("plank", 35),
-        reps("lying-knee-tuck", 12, 15),
-        reps("bicycle-crunch", 12, 15),
+        reps("lying-knee-tuck", TARGET_REPS),
+        reps("bicycle-crunch", TARGET_REPS),
       ],
       note: "Uch mashq ketma-ket. Har aylana tugagach 2 daqiqa dam oling.",
     },
@@ -142,7 +145,7 @@ const thursday: WorkoutDay = {
       title: "Orqa — gantellar bilan egilib tortish",
       rounds: 4,
       restSeconds: 105,
-      items: [reps("dumbbell-bent-over-row", 12, 20)],
+      items: [reps("dumbbell-bent-over-row", TARGET_REPS)],
       note: "Bel tekis, chanoq orqada. Tezlik 1-1-3: tortish, 1 soniya qisish, 3 soniya tushirish. Setlar orasida 90–120 soniya dam.",
     },
     {
@@ -151,7 +154,7 @@ const thursday: WorkoutDay = {
       title: "Orqa — rezina bilan o'tirib tortish",
       rounds: 3,
       restSeconds: 75,
-      items: [reps("seated-band-row", 12, 20)],
+      items: [reps("seated-band-row", TARGET_REPS)],
       note: "Rezinani oyoqlarga bir marta o'rang, poyabzal kiying. Gavda vertikal, qisqargan holatda 2 soniya ushlang.",
     },
     {
@@ -160,7 +163,7 @@ const thursday: WorkoutDay = {
       title: "Orqa — bir qo'l bilan gantel tortish",
       rounds: 2,
       restSeconds: 75,
-      items: [reps("one-arm-dumbbell-row", 12, 15)],
+      items: [reps("one-arm-dumbbell-row", TARGET_REPS)],
       note: "Avval bir qo'l, darhol ikkinchi qo'l — keyin dam. Gantelni son tomon torting, gavda burilmasin.",
     },
     {
@@ -169,7 +172,7 @@ const thursday: WorkoutDay = {
       title: "Triset A — orqa yelka",
       rounds: 3,
       restSeconds: 120,
-      items: [reps("band-face-pull", 12, 20), reps("bent-over-reverse-fly", 12, 18), reps("band-wide-row", 12, 20)],
+      items: [reps("band-face-pull", TARGET_REPS), reps("bent-over-reverse-fly", TARGET_REPS), reps("band-wide-row", TARGET_REPS)],
       note: "Uch mashq ketma-ket, oraliqda faqat jihoz almashtirish. Aylana tugagach 2 daqiqa dam. 6 kg og'ir bo'lsa, orqa yelka ko'tarishda tirsakni 90° ga buking.",
     },
     {
@@ -178,7 +181,7 @@ const thursday: WorkoutDay = {
       title: "Biceps — asosiy mashqlar",
       rounds: 3,
       restSeconds: 75,
-      items: [reps("alternating-dumbbell-curl", 10, 15), reps("hammer-curl", 10, 15)],
+      items: [reps("alternating-dumbbell-curl", TARGET_REPS), reps("hammer-curl", TARGET_REPS)],
       note: "Takrorlar har qo'lga. Tirsak tanaga yaqin, bel tebranmaydi; 3 soniyada tushiring.",
     },
     {
@@ -188,8 +191,8 @@ const thursday: WorkoutDay = {
       rounds: 2,
       restSeconds: 120,
       items: [
-        reps("band-biceps-curl", 12, 20),
-        reps("slow-eccentric-curl", 8, 12),
+        reps("band-biceps-curl", TARGET_REPS),
+        reps("slow-eccentric-curl", TARGET_REPS),
         { exerciseId: "isometric-curl-hold", secondsMin: 20, secondsMax: 30 },
       ],
       note: "Rezina curl → 4–5 soniyada tushiriladigan curl → 90° da ushlab turish. Aylana tugagach 2 daqiqa dam. Tirsakda og'riq bo'lsa, to'xtating.",
