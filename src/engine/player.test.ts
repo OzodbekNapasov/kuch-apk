@@ -9,6 +9,7 @@ import {
   sessionElapsed,
   stepRemaining,
   toSessionLog,
+  trisetExercises,
   trisetGroup,
   type PlayerAction,
   type PlayerState,
@@ -124,6 +125,12 @@ describe("player", () => {
       expect(g.map((i) => s.steps[i].kind === "work" && s.steps[i].p.exerciseId)).toEqual(["fx-press", "fx-row", "fx-row", "fx-pushup"]);
       expect(trisetGroup(make(), firstOf(s, "fx-press"))).toBeUndefined(); // bloklar noma'lum
       expect(trisetGroup(s, firstOf(s, "fx-wrist"))).toBeUndefined(); // oddiy set
+    });
+
+    it("trisetExercises: aylanadagi mashqlar tartibida, chap/o'ng bitta mashq", () => {
+      const s = withBlocks();
+      expect(trisetExercises(s, firstOf(s, "fx-press", 2))?.map((p) => p.exerciseId)).toEqual(["fx-press", "fx-row", "fx-pushup"]);
+      expect(trisetExercises(s, firstOf(s, "fx-wrist"))).toBeUndefined(); // oddiy set
     });
 
     it("batch_next: faqat joriy aylana yoziladi va aylanadan keyingi damga o'tiladi", () => {

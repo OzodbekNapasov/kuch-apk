@@ -9,13 +9,14 @@ import {
   sessionElapsed,
   nextWorkIndex,
   stepRemaining,
+  trisetExercises,
   trisetGroup,
   type PlayerState,
 } from "@/engine/player";
 import { defaultReps, lastResult } from "@/engine/stats";
 import { speak } from "@/lib/audio";
 import { formatClock } from "@/lib/date";
-import { prescriptionLabel, setLabel, sideName, sideWord, stepContext } from "@/lib/format";
+import { blockKindLabel, prescriptionLabel, setLabel, sideName, sideWord, stepContext } from "@/lib/format";
 import { useWakeLock } from "@/lib/wakeLock";
 import { useActive } from "@/store/activeSession";
 import { useHistory } from "@/store/history";
@@ -47,12 +48,13 @@ function Elapsed({ player }: { player: PlayerState }) {
   );
 }
 
-/** Keyingi ish qadami haqida: nechanchi set/aylana, trisetda — aylanadagi boshqa mashqlar ham. */
+/** Keyingi ish qadami haqida: nechanchi set/aylana, trisetda — aylanadagi barcha mashqlar. */
 interface UpNext {
   p: Prescription;
   setText?: string;
-  /** Trisetda shu aylanadagi keyingi mashqlar nomi */
-  then?: string[];
+  blockTitle?: string;
+  /** Trisetda shu aylananing barcha mashqlari (bitta oynada bajariladi) */
+  triset?: Prescription[];
 }
 
 function upNextFor(player: PlayerState, lookup: ReturnType<typeof useLookup>): UpNext | undefined {
@@ -61,17 +63,61 @@ function upNextFor(player: PlayerState, lookup: ReturnType<typeof useLookup>): U
   const st = player.steps[i] as Work;
   const block = player.blocks.find((b) => b.id === st.blockId);
   const ex = lookup(st.p.exerciseId);
-  const group = trisetGroup(player, i);
-  // Trisetning qolgan mashqlari; chap/o'ng tomonlar bitta nom bo'lib ko'rsatiladi.
-  const rest = group?.filter((j) => j !== i).map((j) => (player.steps[j] as Work).p.exerciseId);
-  const then = rest
-    ?.filter((id, k) => id !== st.p.exerciseId && rest.indexOf(id) === k)
-    .map((id) => {
-      const e = lookup(id);
-      return e ? `${e.nameUz}${e.perSide ? ` (${sideWord(e)})` : ""}` : "";
-    })
-    .filter(Boolean);
-  return { p: st.p, setText: block ? setLabel(st, block, ex) : undefined, then };
+  return {
+    p: st.p,
+    setText: block ? setLabel(st, block, ex) : undefined,
+    blockTitle: block ? blockKindLabel(block) : undefined,
+    triset: trisetExercises(player, i),
+  };
+}
+
+function SetBadge({ text }: { text?: string }) {
+  if (!text) return null;
+  return (
+    <p className="shrink-0 rounded-2xl border border-emerald-500/30 bg-emerald-500/15 px-3 py-1.5 text-right text-sm font-bold leading-tight text-accent-text">
+      {text.split(" · ").map((part) => (
+        <span key={part} className="block">
+          {part}
+        </span>
+      ))}
+    </p>
+  );
+}
+
+/** Dam paytida keyingi trisetning hamma mashqi: video, nom va takror bir ko'rinishda. */
+function TrisetNextCard({ next, items, title }: { next: UpNext; items: Prescription[]; title: string }) {
+  const lookup = useLookup();
+  return (
+    <div className="glass-card rounded-3xl p-3.5">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-xs font-semibold uppercase tracking-wider text-muted">{title}:</p>
+          <p className="mt-0.5 text-lg font-bold leading-tight text-text">{next.blockTitle}</p>
+        </div>
+        <SetBadge text={next.setText} />
+      </div>
+      <ol className="mt-3 space-y-2.5 short:mt-2 short:space-y-1.5">
+        {items.map((p, i) => {
+          const ex = lookup(p.exerciseId);
+          if (!ex) return null;
+          return (
+            <li key={`${p.exerciseId}-${i}`} className="flex items-center gap-3">
+              <div className="w-32 shrink-0 short:hidden sm:w-44">
+                <ExerciseAnimation exercise={ex} eager aspect="aspect-video" className="rounded-2xl!" />
+              </div>
+              <div className="flex min-w-0 gap-2">
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-accent text-sm font-extrabold text-accent-ink">{i + 1}</span>
+                <div className="min-w-0">
+                  <p className="text-base font-bold leading-snug text-text">{ex.nameUz}</p>
+                  <p className="mt-0.5 text-base font-bold text-accent-text">{prescriptionLabel(p, ex)}</p>
+                </div>
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+    </div>
+  );
 }
 
 function NextCard({ next, title = "Keyingi" }: { next?: UpNext; title?: string }) {
@@ -79,6 +125,7 @@ function NextCard({ next, title = "Keyingi" }: { next?: UpNext; title?: string }
   const p = next?.p;
   const ex = p ? lookup(p.exerciseId) : undefined;
   if (!next || !p || !ex) return null;
+  if (next.triset) return <TrisetNextCard next={next} items={next.triset} title={title} />;
   return (
     <div className="glass-card rounded-3xl p-3.5">
       <div className="flex items-start justify-between gap-3">
@@ -90,26 +137,12 @@ function NextCard({ next, title = "Keyingi" }: { next?: UpNext; title?: string }
           <p className="mt-0.5 text-lg font-bold leading-tight text-text">{ex.nameUz}</p>
           <p className="mt-1 text-base font-bold text-accent-text">{prescriptionLabel(p, ex)}</p>
         </div>
-        {next.setText && (
-          <p className="shrink-0 rounded-2xl border border-emerald-500/30 bg-emerald-500/15 px-3 py-1.5 text-right text-sm font-bold leading-tight text-accent-text">
-            {next.setText.split(" · ").map((part) => (
-              <span key={part} className="block">
-                {part}
-              </span>
-            ))}
-          </p>
-        )}
+        <SetBadge text={next.setText} />
       </div>
       {/* Dam paytida keyingi mashq texnikasini ko'rib olish uchun — kartaning to'liq kengligida */}
       <div className="mt-3 short:hidden">
         <ExerciseAnimation exercise={ex} eager aspect="aspect-video" />
       </div>
-      {next.then && next.then.length > 0 && (
-        <p className="mt-2.5 text-sm text-muted">
-          <span className="font-semibold text-text">Keyin: </span>
-          {next.then.join(" → ")}
-        </p>
-      )}
     </div>
   );
 }

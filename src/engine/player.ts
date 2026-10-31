@@ -1,4 +1,4 @@
-import type { Block, Exercise, SessionLog, SetLog, Step, Weekday } from "@/data/types";
+import type { Block, Exercise, Prescription, SessionLog, SetLog, Step, Weekday } from "@/data/types";
 import { defaultSeconds, lastResult } from "./stats";
 import type { ExerciseLookup } from "./buildSession";
 
@@ -132,6 +132,18 @@ export function trisetGroup(state: PlayerState, index = state.currentStepIndex):
     if (st.kind === "work" && st.blockId === s.blockId && st.round === s.round) out.push(i);
   });
   return out;
+}
+
+/** Trisetning shu aylanasidagi mashqlar, blokdagi tartibida: bir mashqning chap/o'ng qadamlari bitta bo'lib sanaladi. */
+export function trisetExercises(state: PlayerState, index = state.currentStepIndex): Prescription[] | undefined {
+  const group = trisetGroup(state, index);
+  if (!group) return undefined;
+  const byIndex = new Map<number, Prescription>();
+  for (const i of group) {
+    const s = state.steps[i];
+    if (s.kind === "work" && !byIndex.has(s.index)) byIndex.set(s.index, s.p);
+  }
+  return [...byIndex.values()];
 }
 
 /** Joriy (yoki berilgan) qadamdan keyingi birinchi ish qadami — dam / o'tish / tayyorlanish paytidagi "Keyingi" uchun. */
