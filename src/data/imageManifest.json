@@ -153,5 +153,33 @@
   "cross-body-shoulder-stretch": [
     "/exercises/cross-body-shoulder-stretch/0.jpg",
     "/exercises/cross-body-shoulder-stretch/1.jpg"
+  ],
+  "goblet-squat": [
+    "/exercises/goblet-squat/0.jpg",
+    "/exercises/goblet-squat/1.jpg"
+  ],
+  "bulgarian-split-squat": [
+    "/exercises/bulgarian-split-squat/0.jpg",
+    "/exercises/bulgarian-split-squat/1.jpg"
+  ],
+  "walking-lunge": [
+    "/exercises/walking-lunge/0.jpg",
+    "/exercises/walking-lunge/1.jpg"
+  ],
+  "glute-bridge": [
+    "/exercises/glute-bridge/0.jpg",
+    "/exercises/glute-bridge/1.jpg"
+  ],
+  "anchored-band-curl": [
+    "/exercises/anchored-band-curl/0.jpg",
+    "/exercises/anchored-band-curl/1.jpg"
+  ],
+  "dumbbell-triceps-kickback": [
+    "/exercises/dumbbell-triceps-kickback/0.jpg",
+    "/exercises/dumbbell-triceps-kickback/1.jpg"
+  ],
+  "dumbbell-upright-row": [
+    "/exercises/dumbbell-upright-row/0.jpg",
+    "/exercises/dumbbell-upright-row/1.jpg"
   ]
 }

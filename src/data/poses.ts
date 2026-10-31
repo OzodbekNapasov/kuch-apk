@@ -200,6 +200,28 @@ export const FIGURES: Record<string, FigureSpec> = {
     ],
   },
 
+  // ───────── Shanba ─────────
+  // Bir qo'l 90° da qotgan, ikkinchisi to'liq bukiladi va yoziladi
+  "alternating-iso-hold-curl": {
+    a: stand({
+      arms: [
+        [2, 8],
+        [0, 88],
+      ],
+    }),
+    b: stand({
+      arms: [
+        [6, 150],
+        [0, 88],
+      ],
+    }),
+    duration: 2.5,
+    props: [
+      { type: "dumbbell", at: "handN" },
+      { type: "dumbbell", at: "handF" },
+    ],
+  },
+
   // Chalqancha yotib nafas: tizzalar bukilgan, qo'l qorinda; nafas olishda qorin biroz ko'tariladi
   "diaphragmatic-breathing": {
     a: {

@@ -1,7 +1,17 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_PROGRAM } from "@/data/program";
 import type { Program } from "@/data/types";
-import { TRISET_REST_SEC, withDefaultDayIfEmpty, withMinRounds, withoutWarmupCooldown, withRepsTarget, withRestTimes, withTrisetRest } from "./program";
+import {
+  TRISET_REST_SEC,
+  useProgram,
+  withDefaultDayIfEmpty,
+  withDefaultsForBlankDays,
+  withMinRounds,
+  withoutWarmupCooldown,
+  withRepsTarget,
+  withRestTimes,
+  withTrisetRest,
+} from "./program";
 
 describe("dastur migratsiyasi v7", () => {
   it("triset bloklarida dam 2 daqiqa, boshqa tahrirlar saqlanadi", () => {
@@ -95,5 +105,33 @@ describe("dastur migratsiyasi v12 — dam vaqtlari", () => {
     const next = withRestTimes(old);
     for (const d of Object.values(next))
       for (const b of d.blocks) expect(b.restSeconds, b.id).toBe(b.kind === "triset" ? 120 : 90);
+  });
+});
+
+describe("dastur migratsiyasi v13 — Shanba", () => {
+  it("bo'sh Shanbaga standart dastur qo'yiladi, boshqa kunlarga tegilmaydi", () => {
+    const old: Program = { ...JSON.parse(JSON.stringify(DEFAULT_PROGRAM)), 6: { weekday: 6, title: "", blocks: [] } };
+    old[1].blocks[0].rounds = 6; // foydalanuvchi tahriri
+    const next = withDefaultDayIfEmpty(old, 6);
+    expect(next[6]).toEqual(DEFAULT_PROGRAM[6]);
+    expect(next[1].blocks[0].rounds).toBe(6);
+  });
+});
+
+describe("bulut va zaxira nusxadan kelgan dastur", () => {
+  const withBlankSaturday = (): Program => ({ ...JSON.parse(JSON.stringify(DEFAULT_PROGRAM)), 6: { weekday: 6, title: "", blocks: [] } });
+
+  it("Shanba qo'shilishidan oldingi hujjat uni bo'shatib qo'ymaydi", () => {
+    const old = withBlankSaturday();
+    old[1].blocks[0].rounds = 6; // boshqa qurilmadagi tahrir saqlanadi
+    useProgram.getState().replaceAll({ program: old, customExercises: {} });
+    expect(useProgram.getState().program[6]).toEqual(DEFAULT_PROGRAM[6]);
+    expect(useProgram.getState().program[1].blocks[0].rounds).toBe(6);
+  });
+
+  it("mashqlari o'chirilgan kun to'ldirilmaydi — foydalanuvchi o'zi bo'shatgan", () => {
+    const cleared: Program = JSON.parse(JSON.stringify(DEFAULT_PROGRAM));
+    for (const b of cleared[6].blocks) b.items = [];
+    expect(withDefaultsForBlankDays(cleared)[6]).toEqual(cleared[6]);
   });
 });

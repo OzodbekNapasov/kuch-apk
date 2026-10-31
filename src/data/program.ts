@@ -5,7 +5,7 @@ import type { Prescription, Program, WorkoutDay } from "./types";
  * Har kun: { weekday, title, blocks: Block[] } (Block — "warmup" | "triset" | "straight" | "cooldown").
  */
 
-/** Foydalanuvchi so'rovi: barcha takrorli mashqlar — 25 takror (diapazonsiz). */
+/** Foydalanuvchi so'rovi: takrorli mashqlar — 25 takror (diapazonsiz). Shanba bundan mustasno: hujjatdagi takrorlar. */
 export const TARGET_REPS = 25;
 /** Foydalanuvchi so'rovi: har blokda kamida 4 set / aylana. */
 export const MIN_ROUNDS = 4;
@@ -15,8 +15,6 @@ export const STRAIGHT_REST_SEC = 90;
 
 const reps = (exerciseId: string, min: number, max: number = min): Prescription => ({ exerciseId, repsMin: min, repsMax: max });
 const secs = (exerciseId: string, seconds: number): Prescription => ({ exerciseId, secondsMin: seconds, secondsMax: seconds });
-
-const empty = (weekday: WorkoutDay["weekday"]): WorkoutDay => ({ weekday, title: "", blocks: [] });
 
 // ── DUSHANBA — Push mashg'uloti (Dushanba_Push_Mashgulot_Dasturi.docx) ──
 // Maqsad: mushak massasini oshirish · Jihozlar: 2 ta 6 kg gantel va rezina (qizishsiz)
@@ -205,9 +203,73 @@ const thursday: WorkoutDay = {
   ],
 };
 
+// ── SHANBA — Oyoq + qo'llar + yelka (Shanba_mashgulot_dasturi_batafsil.docx) ──
+// Maqsad: mushak massasini oshirish · Jihozlar: 6 kg gantellar, rezina, stul. Takrorlar — hujjatdagidek;
+// dam va kamida 4 set — boshqa kunlar kabi (hujjatdagi dam vaqtlari foydalanuvchi so'rovi bilan olinmagan).
+const saturday: WorkoutDay = {
+  weekday: 6,
+  title: "Oyoq + qo'llar + yelka",
+  blocks: [
+    {
+      id: "sat-goblet",
+      kind: "straight",
+      title: "Oyoq — goblet squat",
+      rounds: 4,
+      restSeconds: STRAIGHT_REST_SEC,
+      items: [reps("goblet-squat", TARGET_REPS)],
+      note: "Tizzalar oyoq uchi yo'nalishida, tovonlar yerda. 25 takror oxirida texnika buzilsa, 15–20 takrorda to'xtang. Setlar orasida 1,5 daqiqa dam oling.",
+    },
+    {
+      id: "sat-bulgarian",
+      kind: "straight",
+      title: "Oyoq — bolgar split squat",
+      rounds: MIN_ROUNDS,
+      restSeconds: STRAIGHT_REST_SEC,
+      items: [reps("bulgarian-split-squat", 12)],
+      note: "Takrorlar har oyoqqa. Stul sirpanmasin va ag'darilmasin; muvozanat qiyin bo'lsa, devor yonida gantelsiz bajaring. Setlar orasida 1,5 daqiqa dam oling.",
+    },
+    {
+      id: "sat-legs-triset",
+      kind: "triset",
+      title: "Oyoq triset",
+      rounds: 4,
+      restSeconds: TRISET_REST_SEC,
+      items: [reps("walking-lunge", 40), reps("glute-bridge", 20), reps("dumbbell-calf-raise", 30)],
+      note: "Uch mashq ketma-ket; yurishda 40 qadam jami (har oyoqqa 20). Aylana tugagach 2 daqiqa dam. Yurish og'ir bo'lsa, avval 20 qadamdan boshlang.",
+    },
+    {
+      id: "sat-biceps-triset",
+      kind: "triset",
+      title: "Biceps triset",
+      rounds: 4,
+      restSeconds: TRISET_REST_SEC,
+      items: [reps("alternating-dumbbell-curl", 30), reps("anchored-band-curl", 15), reps("alternating-iso-hold-curl", 2 * 10)],
+      note: "Takrorlar har qo'lga. Oxirgi mashq 2×10: bir gantel 90° da turadi, ikkinchisi 10 marta ko'tariladi, so'ng almashtirasiz. Aylana tugagach 2 daqiqa dam.",
+    },
+    {
+      id: "sat-triceps-triset",
+      kind: "triset",
+      title: "Triceps triset",
+      rounds: MIN_ROUNDS,
+      restSeconds: TRISET_REST_SEC,
+      items: [reps("one-arm-overhead-extension", 10 + 15), reps("band-triceps-pushdown", 20), reps("dumbbell-triceps-kickback", 15)],
+      note: "Bosh ortidan yozish har qo'lga 10 + 15 takror. Aylana tugagach 2 daqiqa dam. Yelka yoki tirsakda og'riq bo'lsa, to'xtating.",
+    },
+    {
+      id: "sat-shoulders-triset",
+      kind: "triset",
+      title: "Yelka triset",
+      rounds: 4,
+      restSeconds: TRISET_REST_SEC,
+      items: [reps("bent-over-reverse-fly", 15), reps("lateral-raise", 15), reps("dumbbell-upright-row", 15)],
+      note: "Uch mashq ketma-ket; aylana tugagach 2 daqiqa dam. 6 kg yon tomonga ko'tarishda og'ir bo'lsa, yengilroq yuk yoki rezina oling. Payshanbada orqa yelka ishlagan: charchoq yoki og'riq bo'lsa, birinchi mashqni kamaytiring.",
+    },
+  ],
+};
+
 export const DEFAULT_PROGRAM: Program = {
   1: monday,
   3: wednesday,
   4: thursday,
-  6: empty(6),
+  6: saturday,
 };

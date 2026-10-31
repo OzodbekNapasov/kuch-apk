@@ -61,4 +61,13 @@ export const EXERCISE_VIDEOS: Record<string, YouTubeRef> = {
   "standing-biceps-stretch": { id: "_pIFGnF7Mfg" }, // CTPO PhysicalTherapy · Standing Bicep Stretching
   "cross-body-shoulder-stretch": { id: "Pg0JvLSfWwM" }, // OriGym · Cross Body Shoulder Stretch
   "diaphragmatic-breathing": { id: "6YB0pv3iv0g" }, // Rehab My Patient · Diaphragmatic breathing lying
+  // ── Shanba ── (2026-10-31 tekshirilgan)
+  "goblet-squat": { id: "zBV3ceGyAxw" }, // PureGym · How To Do A Goblet squat
+  "bulgarian-split-squat": { id: "TEXl2b3__S4" }, // PureGym · How To Do Bulgarian Split Squats
+  "walking-lunge": { id: "mAgbXQdd4LM" }, // PureGym · How To Do Walking Lunges
+  "glute-bridge": { id: "tqp5XQPpTxY" }, // PureGym · How To Do A Glute Bridge
+  "anchored-band-curl": { id: "N-mj10Pd_8s" }, // Stack 52 · Resistance Band Bicep Curls Low Anchor
+  "alternating-iso-hold-curl": { id: "23dy0yRf1I4" }, // Meta Health Training · Alternating Bicep Curl with Isometric Hold
+  "dumbbell-triceps-kickback": { id: "JPmbMOu4IYw" }, // PureGym · How To Do A Tricep Kickback
+  "dumbbell-upright-row": { id: "Rd5AsxOGqss" }, // PureGym · How To Do Dumbbell Upright Rows
 };

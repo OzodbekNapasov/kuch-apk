@@ -37,5 +37,12 @@
   "slow-eccentric-curl": "Dumbbell_Bicep_Curl",
   "childs-pose-lat-stretch": "Childs_Pose",
   "standing-biceps-stretch": "Standing_Biceps_Stretch",
-  "cross-body-shoulder-stretch": "Shoulder_Stretch"
+  "cross-body-shoulder-stretch": "Shoulder_Stretch",
+  "goblet-squat": "Goblet_Squat",
+  "bulgarian-split-squat": "Split_Squat_with_Dumbbells",
+  "walking-lunge": "Dumbbell_Lunges",
+  "glute-bridge": "Butt_Lift_Bridge",
+  "anchored-band-curl": "Standing_One-Arm_Cable_Curl",
+  "dumbbell-triceps-kickback": "Tricep_Dumbbell_Kickback",
+  "dumbbell-upright-row": "Standing_Dumbbell_Upright_Row"
 }

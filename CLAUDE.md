@@ -3,7 +3,7 @@
 @AGENTS.md
 
 ## Maqsad
-Bir kishi uchun telefon va desktop'da ishlaydigan mashg'ulot ilovasi: 4 kunlik dastur (Du/Ch/Pa/Sh). **Mashqlarni foydalanuvchi beradi** (hujjat ko'rinishida): hozir Dushanba (Push) tayyor, qolganlari bo'sh (2×6 kg gantel + rezina),
+Bir kishi uchun telefon va desktop'da ishlaydigan mashg'ulot ilovasi: 4 kunlik dastur (Du/Ch/Pa/Sh). **Mashqlarni foydalanuvchi beradi** (hujjat ko'rinishida): to'rt kun ham tayyor (2×6 kg gantel + rezina),
 taymerli pleer, tarix/progress, tana vazni. Login yo'q, interfeys o'zbek tilida (lotin).
 Backend — faqat ixtiyoriy bulutli sinxronlash: `api/sync.ts` (Vercel Function) + private Vercel Blob (`kuch-data`, fra1).
 To'liq spetsifikatsiya: `mashq-platformasi-prompt.md`.

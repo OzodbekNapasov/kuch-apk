@@ -3,7 +3,7 @@ import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { DEFAULT_PROGRAM, MIN_ROUNDS, STRAIGHT_REST_SEC, TARGET_REPS, TRISET_REST_SEC } from "@/data/program";
 import { EXERCISE_MAP } from "@/data/library";
-import { isEmptyDay, type Block, type Exercise, type Prescription, type Program, type Weekday } from "@/data/types";
+import { WEEKDAYS, isEmptyDay, type Block, type Exercise, type Prescription, type Program, type Weekday } from "@/data/types";
 
 export interface ProgramData {
   program: Program;
@@ -64,6 +64,17 @@ export function withRepsTarget(program: Program, reps: number): Program {
       })),
     };
   }
+  return out;
+}
+
+/**
+ * Tashqaridan kelgan dastur (bulut, zaxira nusxa) migratsiyadan o'tmaydi: u yangi kun qo'shilishidan oldin saqlangan bo'lsa,
+ * o'sha kun yana bo'shab qoladi. Hech qachon to'ldirilmagan (bloksiz) kunlarga standart dastur qo'yiladi;
+ * UI blokni o'chira olmaydi, shuning uchun foydalanuvchi bo'shatgan kunda bloklar qoladi va unga tegilmaydi.
+ */
+export function withDefaultsForBlankDays(program: Program): Program {
+  const out = { ...program };
+  for (const wd of WEEKDAYS) if (!out[wd]?.blocks?.length) out[wd] = clone(DEFAULT_PROGRAM[wd]);
   return out;
 }
 
@@ -164,7 +175,7 @@ export const useProgram = create<ProgramStore>()(
         })),
       addCustomExercise: (e) => set((s) => ({ customExercises: { ...s.customExercises, [e.id]: e } })),
       resetProgram: () => set({ program: clone(DEFAULT_PROGRAM) }),
-      replaceAll: (data) => set({ program: data.program, customExercises: data.customExercises ?? {} }),
+      replaceAll: (data) => set({ program: withDefaultsForBlankDays(data.program), customExercises: data.customExercises ?? {} }),
     }),
     {
       name: "kuch-program",
@@ -178,7 +189,8 @@ export const useProgram = create<ProgramStore>()(
       // v10: foydalanuvchi so'rovi bilan barcha takrorli mashqlar — 25 takror.
       // v11: foydalanuvchi so'rovi bilan har blokda kamida 4 set / aylana.
       // v12: dam — triset 2 daqiqa, oddiy setlar 1,5 daqiqa (barcha bloklarda bir xil).
-      version: 12,
+      // v13: Shanba — foydalanuvchining "Oyoq + qo'llar + yelka" dasturi (kun bo'sh bo'lsa qo'shiladi).
+      version: 13,
       migrate: (persisted, version) => {
         const s = (persisted ?? {}) as Partial<ProgramData>;
         if (version < 6 || !s.program) return { program: clone(DEFAULT_PROGRAM), customExercises: s.customExercises ?? {} };
@@ -189,6 +201,7 @@ export const useProgram = create<ProgramStore>()(
         if (version < 10) program = withRepsTarget(program, TARGET_REPS);
         if (version < 11) program = withMinRounds(program, MIN_ROUNDS);
         if (version < 12) program = withRestTimes(program);
+        if (version < 13) program = withDefaultDayIfEmpty(program, 6);
         return { ...s, program } as ProgramData;
       },
       storage: createJSONStorage(() => localStorage),

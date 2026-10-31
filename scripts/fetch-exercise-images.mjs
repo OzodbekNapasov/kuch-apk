@@ -5,7 +5,7 @@
 // (internet bo'lsa src/data/videos.ts dagi demo video ko'rsatiladi).
 //
 // Har mos kelish ko'zdan kechirilgan. Mos rasm yo'q mashqlar (wall-sit, high-knees-march, single-leg-calf-raise,
-// march-or-light-jumps, bodyweight-bent-over-row, isometric-curl-hold, diaphragmatic-breathing) bu ro'yxatda yo'q —
+// march-or-light-jumps, bodyweight-bent-over-row, isometric-curl-hold, alternating-iso-hold-curl, diaphragmatic-breathing) bu ro'yxatda yo'q —
 // ular uchun src/data/poses.ts dagi stick figure ishlatiladi.
 //
 // Ishga tushirish: npm run images
@@ -63,6 +63,14 @@ export const IMAGE_MAP = {
   "childs-pose-lat-stretch": ["Childs_Pose", "aniq"],
   "standing-biceps-stretch": ["Standing_Biceps_Stretch", "aniq"],
   "cross-body-shoulder-stretch": ["Shoulder_Stretch", "aniq"],
+  // Shanba
+  "goblet-squat": ["Goblet_Squat", "aniq"],
+  "bulgarian-split-squat": ["Split_Squat_with_Dumbbells", "aniq"],
+  "walking-lunge": ["Dumbbell_Lunges", "aniq"],
+  "glute-bridge": ["Butt_Lift_Bridge", "aniq"],
+  "anchored-band-curl": ["Standing_One-Arm_Cable_Curl", "o'xshash: rezina o'rniga kabel, harakat bir xil"],
+  "dumbbell-triceps-kickback": ["Tricep_Dumbbell_Kickback", "aniq"],
+  "dumbbell-upright-row": ["Standing_Dumbbell_Upright_Row", "aniq"],
 };
 
 async function download(url, file) {

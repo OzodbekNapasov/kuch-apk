@@ -38,9 +38,9 @@ describe("haqiqiy dastur va kutubxona", () => {
     expect(mon.blocks[0].items.map((p) => p.repsMin)).toEqual([25, 25, 25]);
   });
 
-  // Foydalanuvchi so'rovi (25 takror × kamida 4 set) bilan kunlar 90 daqiqadan oshadi — test faqat keskin o'sishni ushlaydi.
-  it("davomiylik: 25 takror × kamida 4 set — har kun 60–150 daqiqa", () => {
-    const mins = ([1, 3, 4] as const).map((wd) => estimateDuration(buildSession(DEFAULT_PROGRAM[wd], S), S) / 60);
+  // Foydalanuvchi so'rovi (ko'p takror × kamida 4 set) bilan kunlar 90 daqiqadan oshadi — test faqat keskin o'sishni ushlaydi.
+  it("davomiylik: ko'p takror × kamida 4 set — har kun 60–150 daqiqa", () => {
+    const mins = WEEKDAYS.map((wd) => estimateDuration(buildSession(DEFAULT_PROGRAM[wd], S), S) / 60);
     console.log(`kunlar: ${mins.map((m) => m.toFixed(1)).join(" / ")} daqiqa`);
     for (const min of mins) {
       expect(min).toBeGreaterThan(60);
@@ -53,9 +53,10 @@ describe("haqiqiy dastur va kutubxona", () => {
       for (const b of day.blocks) expect(b.rounds, b.id).toBeGreaterThanOrEqual(4);
   });
 
-  it("barcha takrorli mashqlar — 25 takror (vaqtlilar soniyada)", () => {
-    for (const day of Object.values(DEFAULT_PROGRAM))
-      for (const p of day.blocks.flatMap((b) => b.items)) {
+  // Shanbada hujjatdagi takrorlar (foydalanuvchi yozgan) — pastdagi alohida test.
+  it("Dushanba–Payshanba: takrorli mashqlar — 25 takror (vaqtlilar soniyada)", () => {
+    for (const wd of [1, 3, 4] as const)
+      for (const p of DEFAULT_PROGRAM[wd].blocks.flatMap((b) => b.items)) {
         if (p.secondsMin != null) expect(p.repsMin, p.exerciseId).toBeUndefined();
         else expect([p.repsMin, p.repsMax], p.exerciseId).toEqual([25, 25]);
       }
@@ -68,7 +69,7 @@ describe("haqiqiy dastur va kutubxona", () => {
   });
 
   it("dam: trisetdan keyin doim 2 daqiqa, oddiy setlarda 1,5 daqiqa (blok oxirida ham)", () => {
-    for (const wd of [1, 3, 4] as const) {
+    for (const wd of WEEKDAYS) {
       const day = DEFAULT_PROGRAM[wd];
       const kind = new Map(day.blocks.map((b) => [b.id, b.kind]));
       const rests = buildSession(day, S).filter((st) => st.kind === "rest");
@@ -108,6 +109,38 @@ describe("haqiqiy dastur va kutubxona", () => {
       "triset:4:3:120",
     ]);
     expect(wed.blocks[0].items.map((p) => p.exerciseId)).toEqual(["dumbbell-squat"]);
+  });
+
+  it("Shanba (Oyoq + qo'llar + yelka) — hujjatdagi tuzilma va takrorlar", () => {
+    const sat = DEFAULT_PROGRAM[6];
+    const summary = sat.blocks.map((b) => `${b.kind}:${b.rounds}:${b.items.length}:${b.restSeconds ?? "-"}`);
+    expect(summary).toEqual([
+      "straight:4:1:90",
+      "straight:4:1:90",
+      "triset:4:3:120",
+      "triset:4:3:120",
+      "triset:4:3:120",
+      "triset:4:3:120",
+    ]);
+    expect(sat.blocks.flatMap((b) => b.items.map((p) => [p.exerciseId, p.repsMin]))).toEqual([
+      ["goblet-squat", 25],
+      ["bulgarian-split-squat", 12],
+      ["walking-lunge", 40],
+      ["glute-bridge", 20],
+      ["dumbbell-calf-raise", 30],
+      ["alternating-dumbbell-curl", 30],
+      ["anchored-band-curl", 15],
+      ["alternating-iso-hold-curl", 20],
+      ["one-arm-overhead-extension", 25],
+      ["band-triceps-pushdown", 20],
+      ["dumbbell-triceps-kickback", 15],
+      ["bent-over-reverse-fly", 15],
+      ["lateral-raise", 15],
+      ["dumbbell-upright-row", 15],
+    ]);
+    // bir oyoq bilan — har oyoqqa alohida qadam
+    const split = buildSession(sat, S).filter((st) => st.kind === "work" && st.p.exerciseId === "bulgarian-split-squat");
+    expect(split.map((st) => st.kind === "work" && st.side)).toEqual(["chap", "o'ng", "chap", "o'ng", "chap", "o'ng", "chap", "o'ng"]);
   });
 
   it("mashg'ulot tayyorlanishdan keyin darhol asosiy mashq bilan boshlanadi; oddiy setlar orasida 90 s", () => {
