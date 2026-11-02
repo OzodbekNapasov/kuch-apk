@@ -67,13 +67,21 @@ export async function handleSync(request: any, storage: SyncStorage): Promise<Re
   }
 
   if (method === "PUT") {
-    const text = await readBodyText(request);
-    if (text.length > MAX_DOC_BYTES) return jsonResponse(413, { error: "too_large" });
-    let payload: { doc?: unknown; etag?: unknown };
-    try {
-      payload = JSON.parse(text);
-    } catch {
-      return jsonResponse(400, { error: "bad_json" });
+    let payload: any = request.body;
+    if (typeof payload === "string") {
+      try {
+        payload = JSON.parse(payload);
+      } catch {
+        return jsonResponse(400, { error: "bad_json" });
+      }
+    } else if (!payload || typeof payload !== "object") {
+      const text = await readBodyText(request);
+      if (text.length > MAX_DOC_BYTES) return jsonResponse(413, { error: "too_large" });
+      try {
+        payload = JSON.parse(text);
+      } catch {
+        return jsonResponse(400, { error: "bad_json" });
+      }
     }
     const doc = payload?.doc as { app?: unknown } | undefined;
     if (!doc || typeof doc !== "object" || doc.app !== "kuch") return jsonResponse(400, { error: "bad_doc" });
@@ -125,19 +133,14 @@ const storage: SyncStorage = {
   },
 };
 
-export const config = {
-  runtime: "edge",
-};
-
-export default async function handler(req: any, res?: any): Promise<Response | void> {
-  const response = await handleSync(req, storage);
-  // Agar Node.js Serverless Function muhiti bo'lsa (req, res):
-  if (res && typeof res.status === "function") {
+export default async function handler(req: any, res: any) {
+  try {
+    const response = await handleSync(req, storage);
     res.status(response.status);
-    response.headers.forEach((val, key) => res.setHeader(key, val));
+    response.headers.forEach((val: string, key: string) => res.setHeader(key, val));
     const body = await response.text();
-    return res.send(body);
+    res.send(body);
+  } catch (err: any) {
+    res.status(500).json({ error: "server_error", message: err?.message || String(err) });
   }
-  // Agar Edge runtime yoki Web standard bo'lsa:
-  return response;
 }
