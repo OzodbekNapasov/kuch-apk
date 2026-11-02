@@ -9,7 +9,33 @@ export interface SyncStorage {
 export const SYNC_CODE_RE = /^[A-Z2-7]{32}$/;
 export const MAX_DOC_BYTES = 2_000_000;
 
-const json = (status: number, data: unknown) =>
+function getHeader(req: any, name: string): string {
+  if (typeof req?.headers?.get === "function") {
+    return req.headers.get(name) || "";
+  }
+  const val = req?.headers?.[name.toLowerCase()] ?? req?.headers?.[name] ?? "";
+  return Array.isArray(val) ? val[0] : String(val);
+}
+
+async function readBodyText(req: any): Promise<string> {
+  if (typeof req?.text === "function") {
+    return await req.text();
+  }
+  if (typeof req?.body === "string") {
+    return req.body;
+  }
+  if (req?.body && typeof req.body === "object") {
+    return JSON.stringify(req.body);
+  }
+  return new Promise((resolve) => {
+    let data = "";
+    req?.on?.("data", (chunk: any) => (data += chunk));
+    req?.on?.("end", () => resolve(data));
+    req?.on?.("error", () => resolve(""));
+  });
+}
+
+const jsonResponse = (status: number, data: unknown) =>
   new Response(JSON.stringify(data), {
     status,
     headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
@@ -26,35 +52,38 @@ export async function syncPath(code: string): Promise<string> {
   return `sync/${await sha256Hex(`kuch-sync:${code}`)}.json`;
 }
 
-export async function handleSync(request: Request, storage: SyncStorage): Promise<Response> {
-  const code = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "").trim() ?? "";
-  if (!SYNC_CODE_RE.test(code)) return json(401, { error: "bad_code" });
+export async function handleSync(request: any, storage: SyncStorage): Promise<Response> {
+  const auth = getHeader(request, "authorization");
+  const code = auth.replace(/^Bearer\s+/i, "").trim();
+  if (!SYNC_CODE_RE.test(code)) return jsonResponse(401, { error: "bad_code" });
   const path = await syncPath(code);
 
-  if (request.method === "GET") {
+  const method = (request.method || "GET").toUpperCase();
+
+  if (method === "GET") {
     const found = await storage.read(path);
-    if (!found) return json(404, { error: "not_found" });
-    return json(200, { doc: JSON.parse(found.body), etag: normalizeEtag(found.etag) });
+    if (!found) return jsonResponse(404, { error: "not_found" });
+    return jsonResponse(200, { doc: JSON.parse(found.body), etag: normalizeEtag(found.etag) });
   }
 
-  if (request.method === "PUT") {
-    const text = await request.text();
-    if (text.length > MAX_DOC_BYTES) return json(413, { error: "too_large" });
+  if (method === "PUT") {
+    const text = await readBodyText(request);
+    if (text.length > MAX_DOC_BYTES) return jsonResponse(413, { error: "too_large" });
     let payload: { doc?: unknown; etag?: unknown };
     try {
       payload = JSON.parse(text);
     } catch {
-      return json(400, { error: "bad_json" });
+      return jsonResponse(400, { error: "bad_json" });
     }
     const doc = payload?.doc as { app?: unknown } | undefined;
-    if (!doc || typeof doc !== "object" || doc.app !== "kuch") return json(400, { error: "bad_doc" });
+    if (!doc || typeof doc !== "object" || doc.app !== "kuch") return jsonResponse(400, { error: "bad_doc" });
     const etag = typeof payload.etag === "string" ? normalizeEtag(payload.etag) : null;
     const res = await storage.write(path, JSON.stringify(doc), etag);
-    if (res === "conflict") return json(412, { error: "conflict" });
-    return json(200, { etag: normalizeEtag(res.etag) });
+    if (res === "conflict") return jsonResponse(412, { error: "conflict" });
+    return jsonResponse(200, { etag: normalizeEtag(res.etag) });
   }
 
-  return json(405, { error: "method_not_allowed" });
+  return jsonResponse(405, { error: "method_not_allowed" });
 }
 
 const BLOB_TOKEN =
@@ -96,6 +125,19 @@ const storage: SyncStorage = {
   },
 };
 
-export default async function handler(request: Request): Promise<Response> {
-  return handleSync(request, storage);
+export const config = {
+  runtime: "edge",
+};
+
+export default async function handler(req: any, res?: any): Promise<Response | void> {
+  const response = await handleSync(req, storage);
+  // Agar Node.js Serverless Function muhiti bo'lsa (req, res):
+  if (res && typeof res.status === "function") {
+    res.status(response.status);
+    response.headers.forEach((val, key) => res.setHeader(key, val));
+    const body = await response.text();
+    return res.send(body);
+  }
+  // Agar Edge runtime yoki Web standard bo'lsa:
+  return response;
 }
