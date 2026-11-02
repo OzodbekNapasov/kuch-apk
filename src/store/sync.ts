@@ -5,7 +5,7 @@ import { EMPTY_TOMBSTONES, type Tombstones } from "@/engine/syncMerge";
 export type SyncStatus = "off" | "idle" | "syncing" | "ok" | "offline" | "error";
 
 /** Sukut bo'yicha shaxsiy bulutli sinxronlash kodi (foydalanuvchi alohida kod kiritmasa ham onlayn ishlaydi) */
-export const DEFAULT_SYNC_CODE = "KUCH2026777777777777777777777777";
+export const DEFAULT_SYNC_CODE = "KUCH2O26777777777777777777777777";
 
 export interface SyncData {
   /** Sinxronlash kodi (32 belgi); null — bulutli saqlash o'chiq */
