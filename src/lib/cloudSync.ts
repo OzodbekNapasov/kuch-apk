@@ -14,8 +14,9 @@ import { useProgram } from "@/store/program";
 import { useSettings } from "@/store/settings";
 import { useSync } from "@/store/sync";
 
-const PUSH_DEBOUNCE_MS = 3000;
-const VISIBLE_RESYNC_MS = 30_000;
+// Xavfsiz limitlar: so'rovlar sonini keskin kamaytirib, Vercel kvotasini tejaydi.
+const PUSH_DEBOUNCE_MS = 8000;
+const VISIBLE_RESYNC_MS = 300_000; // 5 daqiqada bir martadan ko'p emas
 
 let applying = false;
 let inFlight: Promise<void> | null = null;
@@ -142,9 +143,16 @@ function schedulePush() {
   pushTimer = window.setTimeout(() => void syncNow(), PUSH_DEBOUNCE_MS);
 }
 
-function touch() {
+function touch(immediate = false) {
   useSync.setState({ localUpdatedAt: Date.now() });
-  if (useSync.getState().code) schedulePush();
+  if (useSync.getState().code) {
+    if (immediate) {
+      window.clearTimeout(pushTimer);
+      void syncNow();
+    } else {
+      schedulePush();
+    }
+  }
 }
 
 /** Yangi kod bilan bulutli saqlashni yoqish: shu qurilmadagi ma'lumot asosiy bo'ladi. */
@@ -192,7 +200,9 @@ export function startCloudSync(): () => void {
       const dates = new Set(s.bodyWeight.map((x) => x.date));
       const t = useSync.getState().tombstones;
       if (t.weights.some((d) => dates.has(d))) useSync.setState({ tombstones: { ...t, weights: t.weights.filter((d) => !dates.has(d)) } });
-      touch();
+      // Yangi mashg'ulot saqlansa yoki o'chirilsa — zudlik bilan bulutga yoziladi
+      const sessionChanged = prev.sessions.length !== s.sessions.length || prev.sessions !== s.sessions;
+      touch(sessionChanged);
     }),
     useProgram.subscribe(() => {
       if (!applying) touch();

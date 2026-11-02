@@ -4,6 +4,9 @@ import { EMPTY_TOMBSTONES, type Tombstones } from "@/engine/syncMerge";
 
 export type SyncStatus = "off" | "idle" | "syncing" | "ok" | "offline" | "error";
 
+/** Sukut bo'yicha shaxsiy bulutli sinxronlash kodi (foydalanuvchi alohida kod kiritmasa ham onlayn ishlaydi) */
+export const DEFAULT_SYNC_CODE = "KUCH2026777777777777777777777777";
+
 export interface SyncData {
   /** Sinxronlash kodi (32 belgi); null — bulutli saqlash o'chiq */
   code: string | null;
@@ -23,19 +26,31 @@ interface SyncStore extends SyncData {
 export const useSync = create<SyncStore>()(
   persist(
     (): SyncStore => ({
-      code: null,
+      code: DEFAULT_SYNC_CODE,
       etag: null,
       localUpdatedAt: 0,
       lastSyncedAt: null,
       tombstones: EMPTY_TOMBSTONES,
-      status: "off",
+      status: "idle",
       error: null,
     }),
     {
       name: "kuch-sync",
-      version: 1,
+      version: 2,
       storage: createJSONStorage(() => localStorage),
       skipHydration: true,
+      migrate: (persisted) => {
+        const p = persisted as Partial<SyncData> | undefined;
+        return {
+          code: p?.code || DEFAULT_SYNC_CODE,
+          etag: p?.etag ?? null,
+          localUpdatedAt: p?.localUpdatedAt ?? 0,
+          lastSyncedAt: p?.lastSyncedAt ?? null,
+          tombstones: p?.tombstones ?? EMPTY_TOMBSTONES,
+          status: "idle",
+          error: null,
+        };
+      },
       partialize: (s): SyncData => ({
         code: s.code,
         etag: s.etag,
@@ -44,7 +59,10 @@ export const useSync = create<SyncStore>()(
         tombstones: s.tombstones,
       }),
       onRehydrateStorage: () => (s) => {
-        if (s) useSync.setState({ status: s.code ? "idle" : "off" });
+        if (s) {
+          if (!s.code) useSync.setState({ code: DEFAULT_SYNC_CODE, status: "idle" });
+          else useSync.setState({ status: s.code ? "idle" : "off" });
+        }
       },
     },
   ),

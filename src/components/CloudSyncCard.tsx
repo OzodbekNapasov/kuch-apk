@@ -136,6 +136,33 @@ export function CloudSyncCard() {
               <CloudOff aria-hidden size={18} /> Shu qurilmada o&apos;chirish
             </Button>
           </div>
+          <div className="border-t border-white/10 pt-3">
+            <details className="text-sm">
+              <summary className="cursor-pointer text-muted hover:text-text font-medium py-1">
+                Boshqa kodga almashtirish yoki yangi kod yaratish
+              </summary>
+              <div className="mt-3 space-y-3">
+                <Button variant="secondary" className="w-full sm:w-auto" onClick={() => void enableSync(generateSyncCode())}>
+                  Yangi tasodifiy kod yaratish
+                </Button>
+                <div className="flex flex-col gap-2 sm:flex-row">
+                  <input
+                    value={draft}
+                    onChange={(e) => setDraft(e.target.value)}
+                    autoComplete="off"
+                    autoCapitalize="characters"
+                    spellCheck={false}
+                    placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX"
+                    className="min-h-12 w-full rounded-2xl border border-border bg-surface-2 px-3 font-mono text-base tracking-wider"
+                  />
+                  <Button onClick={tryJoin} className="shrink-0">
+                    Kodni ulash
+                  </Button>
+                </div>
+                {draftError && <p className="text-sm text-danger">{draftError}</p>}
+              </div>
+            </details>
+          </div>
         </div>
       )}
 

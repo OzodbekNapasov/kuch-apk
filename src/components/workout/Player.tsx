@@ -234,14 +234,24 @@ function ExerciseHeader({ ex, step, last, compact }: { ex: Exercise; step: Work;
 }
 
 /** Yagona oddiy mashq ko'rinishi (katta animatsiya bilan) */
-function RepsWork({ player, step, ex }: { player: PlayerState; step: Work; ex: Exercise }) {
-  const dispatch = useActive((s) => s.dispatch);
+function RepsWork({
+  player,
+  step,
+  ex,
+  value,
+  onChange,
+  onDone,
+}: {
+  player: PlayerState;
+  step: Work;
+  ex: Exercise;
+  value: number;
+  onChange: (v: number) => void;
+  onDone: () => void;
+}) {
   const sessions = useHistory((s) => s.sessions);
-  const index = player.currentStepIndex;
   const main = ex.category === "main";
   const last = main ? lastResult(ex.id, sessions, step.round, step.side, player.id) : undefined;
-  const logged = player.logs[index]?.reps;
-  const [value, setValue] = useState(() => logged ?? defaultReps(step.p, last));
   const [info, setInfo] = useState(false);
 
   return (
@@ -262,13 +272,13 @@ function RepsWork({ player, step, ex }: { player: PlayerState; step: Work; ex: E
       <div className="space-y-5 short:space-y-3 lowh:space-y-3">
         <ExerciseHeader ex={ex} step={step} last={last} />
         <div className="glass-card rounded-3xl p-4">
-          <Stepper label="Qaytarishlar" value={value} onChange={setValue} min={0} max={200} size="xl" />
+          <Stepper label="Qaytarishlar" value={value} onChange={onChange} min={0} max={200} size="xl" />
         </div>
         <Button
           variant="primary"
           size="xl"
           className="w-full text-2xl font-bold py-5 shadow-[0_0_24px_rgba(34,197,94,0.35)]"
-          onClick={() => dispatch({ type: "next", now: Date.now(), value })}
+          onClick={onDone}
         >
           Bajardim
         </Button>
@@ -440,7 +450,17 @@ function TrisetWork({
   );
 }
 
-function Controls({ player, onCustomNext }: { player: PlayerState; onCustomNext?: () => void }) {
+function Controls({
+  player,
+  onNext,
+  nextLabel = "Keyingi",
+  isAccent = false,
+}: {
+  player: PlayerState;
+  onNext: () => void;
+  nextLabel?: string;
+  isAccent?: boolean;
+}) {
   const dispatch = useActive((s) => s.dispatch);
   const [confirm, setConfirm] = useState(false);
   const running = player.status === "running";
@@ -448,36 +468,41 @@ function Controls({ player, onCustomNext }: { player: PlayerState; onCustomNext?
     "glass-card flex min-h-16 flex-col items-center justify-center gap-0.5 rounded-2xl text-sm font-semibold active:scale-95 lowh:min-h-14 short:min-h-14 short:flex-row short:gap-2 lg:min-h-14 lg:flex-row lg:gap-2 lg:text-base transition";
   return (
     <>
-      <nav aria-label="Mashg'ulot boshqaruvi" className="grid grid-cols-4 gap-2.5">
+      <nav aria-label="Mashg'ulot boshqaruvi" className="grid grid-cols-4 gap-2 sm:gap-2.5">
         <button
           type="button"
           className={`${btn} disabled:opacity-30`}
           disabled={(trisetGroup(player)?.[0] ?? player.currentStepIndex) === 0}
           onClick={() => dispatch({ type: "prev", now: Date.now() })}
         >
-          <SkipBack aria-hidden size={22} /> Oldingi
+          <SkipBack aria-hidden size={20} /> <span className="truncate">Oldingi</span>
         </button>
         <button
           type="button"
           className={`${btn} ${running ? "" : "glass-btn-accent text-white"}`}
           onClick={() => dispatch({ type: running ? "pause" : "resume", now: Date.now() })}
         >
-          {running ? <Pause aria-hidden size={22} /> : <Play aria-hidden size={22} />}
-          {running ? "Pauza" : "Davom"}
+          {running ? <Pause aria-hidden size={20} /> : <Play aria-hidden size={20} />}
+          <span className="truncate">{running ? "Pauza" : "Davom"}</span>
         </button>
         <button
           type="button"
-          className={btn}
-          onClick={() => (onCustomNext ? onCustomNext() : dispatch({ type: "next", now: Date.now() }))}
+          className={`${btn} ${
+            isAccent
+              ? "glass-btn-accent text-white font-bold shadow-[0_0_20px_rgba(34,197,94,0.45)] ring-2 ring-emerald-400/60"
+              : ""
+          }`}
+          onClick={onNext}
         >
-          <SkipForward aria-hidden size={22} /> Keyingi
+          {isAccent ? <CheckCircle2 aria-hidden size={20} /> : <SkipForward aria-hidden size={20} />}
+          <span className="truncate">{nextLabel}</span>
         </button>
         <button
           type="button"
           className={`${btn} border-red-500/30 bg-red-500/15 text-red-300 hover:bg-red-500/25`}
           onClick={() => setConfirm(true)}
         >
-          <Square aria-hidden size={20} /> Tugatish
+          <Square aria-hidden size={18} /> <span className="truncate">Tugatish</span>
         </button>
       </nav>
       <ConfirmDialog
@@ -524,6 +549,9 @@ export function Player({ player }: { player: PlayerState }) {
   const step = player.steps[player.currentStepIndex];
   const pct = progressPercent(player);
 
+  // Qaytarishli mashq tahriri holati (faqat joriy qadam indeksi uchun amal qiladi)
+  const [repsEdits, setRepsEdits] = useState<{ stepIndex: number; value: number } | null>(null);
+
   // Triset ishi bo'lsa — aylanadagi barcha mashqlar bir oynada (bitta tugma bilan yakunlanadi).
   const group = trisetGroup(player);
   const trisetBlock = group && step.kind === "work" ? blocks.find((b) => b.id === step.blockId) : undefined;
@@ -544,6 +572,43 @@ export function Player({ player }: { player: PlayerState }) {
   const setTrisetValue = (index: number, value: number) =>
     setEdits((prev) => ({ key: groupKey, values: { ...(prev.key === groupKey ? prev.values : {}), [index]: value } }));
   const finishTrisetRound = () => dispatch({ type: "batch_next", now: Date.now(), logs: trisetValues });
+
+  // Oddiy ishchi mashq uchun default va joriy takrorlar
+  const currentEx = step.kind === "work" ? lookup(step.p.exerciseId) : undefined;
+  const currentLast =
+    currentEx?.category === "main" && step.kind === "work"
+      ? lastResult(currentEx.id, sessions, (step as Work).round, (step as Work).side, player.id)
+      : undefined;
+  const currentDefault = step.kind === "work" ? defaultReps((step as Work).p, currentLast) : 10;
+  const activeReps =
+    (repsEdits?.stepIndex === player.currentStepIndex ? repsEdits.value : null) ??
+    player.logs[player.currentStepIndex]?.reps ??
+    currentDefault;
+  const setRepsValue = (value: number) => setRepsEdits({ stepIndex: player.currentStepIndex, value });
+  const finishRepsWork = () => dispatch({ type: "next", now: Date.now(), value: activeReps });
+
+  let onNextAction = () => dispatch({ type: "next", now: Date.now() });
+  let nextLabel = "Keyingi";
+  let isAccent = false;
+
+  if (group && trisetBlock && step.kind === "work") {
+    onNextAction = finishTrisetRound;
+    nextLabel = "Trisetni tugatdim";
+    isAccent = true;
+  } else if (step.kind === "work") {
+    if (player.targets[player.currentStepIndex] != null) {
+      onNextAction = () => dispatch({ type: "next", now: Date.now() });
+      nextLabel = "Keyingi";
+      isAccent = true;
+    } else {
+      onNextAction = finishRepsWork;
+      nextLabel = "Bajardim";
+      isAccent = true;
+    }
+  } else if (step.kind === "rest") {
+    nextLabel = "O'tkazish";
+    isAccent = false;
+  }
 
   const upNext = step.kind === "prepare" || step.kind === "transition" || step.kind === "rest" ? upNextFor(player, lookup) : undefined;
 
@@ -582,14 +647,22 @@ export function Player({ player }: { player: PlayerState }) {
         player.targets[player.currentStepIndex] != null ? (
           <TimeWork key={player.currentStepIndex} player={player} step={step} ex={ex} />
         ) : (
-          <RepsWork key={player.currentStepIndex} player={player} step={step} ex={ex} />
+          <RepsWork
+            key={player.currentStepIndex}
+            player={player}
+            step={step}
+            ex={ex}
+            value={activeReps}
+            onChange={(v) => setRepsValue(v)}
+            onDone={finishRepsWork}
+          />
         );
     }
   }
 
   return (
-    <div className="safe-top safe-bottom mx-auto flex min-h-dvh w-full max-w-3xl flex-col px-4 lg:max-w-none lg:px-8">
-      <header className="pt-4 short:pt-1 lowh:pt-2 lg:pt-6">
+    <div className="safe-top mx-auto flex min-h-dvh w-full max-w-3xl flex-col px-4 lg:max-w-none lg:px-8">
+      <header className="pt-4 short:pt-1 lowh:pt-2 lg:pt-6 shrink-0">
         <div className="flex items-center justify-between gap-3">
           <Elapsed player={player} />
           <span className="truncate text-right text-sm font-semibold text-muted/80">{player.title}</span>
@@ -616,9 +689,11 @@ export function Player({ player }: { player: PlayerState }) {
           </p>
         )}
       </header>
-      <main className="flex flex-1 items-center py-5 short:py-2 lowh:py-2 lg:py-8">{body}</main>
-      <footer className="pb-4 short:pb-2 lg:pb-6">
-        <Controls player={player} onCustomNext={group ? finishTrisetRound : undefined} />
+      <main className="flex flex-1 items-center py-5 short:py-2 lowh:py-2 lg:py-8 pb-32 short:pb-24">{body}</main>
+      <footer className="sticky bottom-0 z-40 -mx-4 px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-3 bg-surface/95 backdrop-blur-xl border-t border-white/10 shadow-[0_-10px_30px_rgba(0,0,0,0.6)] lg:-mx-8 lg:px-8">
+        <div className="mx-auto max-w-3xl lg:max-w-none">
+          <Controls player={player} onNext={onNextAction} nextLabel={nextLabel} isAccent={isAccent} />
+        </div>
       </footer>
     </div>
   );

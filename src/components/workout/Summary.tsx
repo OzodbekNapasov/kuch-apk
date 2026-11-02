@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Award, CheckCircle2, Clock, Dumbbell, Repeat } from "lucide-react";
 import { sessionElapsed, toSessionLog, type PlayerState } from "@/engine/player";
 import { newRecords } from "@/engine/stats";
@@ -29,10 +29,16 @@ export function Summary({ player }: { player: PlayerState }) {
   const lookup = useLookup();
   const sessions = useHistory((s) => s.sessions);
   const saveSession = useHistory((s) => s.saveSession);
+  const deleteSession = useHistory((s) => s.deleteSession);
   const clear = useActive((s) => s.clear);
   const [rpe, setRpe] = useState<number | undefined>();
   const [note, setNote] = useState("");
   const [discard, setDiscard] = useState(false);
+
+  // Xavfsiz avtomatik saqlash: foydalanuvchi "Saqlash"ni bosishni unutib brauzerni yopsa ham natija yo'qolmaydi!
+  useEffect(() => {
+    saveSession(toSessionLog(player, {}));
+  }, [player, saveSession]);
 
   const log = useMemo(() => toSessionLog(player, {}), [player]);
   const mainSets = log.sets.filter((s) => lookup(s.exerciseId)?.category === "main");
@@ -136,12 +142,14 @@ export function Summary({ player }: { player: PlayerState }) {
         </label>
       </Card>
 
-      <Button variant="primary" size="xl" className="w-full" onClick={save}>
-        Saqlash
-      </Button>
-      <Button variant="ghost" className="w-full text-muted" onClick={() => setDiscard(true)}>
-        Saqlamasdan chiqish
-      </Button>
+      <div className="sticky bottom-0 z-40 -mx-4 px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-3 bg-surface/95 backdrop-blur-xl border-t border-white/10 space-y-2 lg:-mx-8 lg:px-8 shadow-[0_-10px_30px_rgba(0,0,0,0.6)]">
+        <Button variant="primary" size="xl" className="w-full text-xl font-bold py-5 shadow-[0_0_24px_rgba(34,197,94,0.35)]" onClick={save}>
+          Saqlash
+        </Button>
+        <Button variant="ghost" className="w-full text-muted" onClick={() => setDiscard(true)}>
+          Saqlamasdan chiqish
+        </Button>
+      </div>
       <ConfirmDialog
         open={discard}
         title="Natijalar o'chirilsinmi?"
@@ -150,6 +158,7 @@ export function Summary({ player }: { player: PlayerState }) {
         danger
         onCancel={() => setDiscard(false)}
         onConfirm={() => {
+          deleteSession(player.id);
           clear();
           router.push("/");
         }}
