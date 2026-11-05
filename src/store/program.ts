@@ -1,9 +1,9 @@
 import { useMemo } from "react";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
-import { DEFAULT_PROGRAM, MIN_ROUNDS, STRAIGHT_REST_SEC, TARGET_REPS, TRISET_REST_SEC } from "@/data/program";
+import { DEFAULT_PROGRAM, MIN_ROUNDS, ROUNDS_MAX, ROUNDS_MIN, STRAIGHT_REST_SEC, TARGET_REPS, TRISET_REST_SEC } from "@/data/program";
 import { EXERCISE_MAP } from "@/data/library";
-import { WEEKDAYS, isEmptyDay, type Block, type Exercise, type Prescription, type Program, type Weekday } from "@/data/types";
+import { WEEKDAYS, isEasyBlock, isEmptyDay, type Block, type Exercise, type Prescription, type Program, type Weekday } from "@/data/types";
 
 export interface ProgramData {
   program: Program;
@@ -13,6 +13,8 @@ export interface ProgramData {
 
 interface ProgramStore extends ProgramData {
   setRounds: (wd: Weekday, blockId: string, rounds: number) => void;
+  /** Barcha kunlardagi har blokda bir xil set / aylana soni (Sozlamalar) */
+  setAllRounds: (rounds: number) => void;
   /** Blokdagi aylanish/setlar orasidagi dam (soniya) */
   setRest: (wd: Weekday, blockId: string, seconds: number) => void;
   updateItem: (wd: Weekday, blockId: string, index: number, patch: Partial<Prescription>) => void;
@@ -41,6 +43,24 @@ export function withRestTimes(program: Program): Program {
     };
   }
   return out;
+}
+
+const clampRounds = (n: number) => Math.max(ROUNDS_MIN, Math.min(ROUNDS_MAX, Math.round(n)));
+
+/** Barcha kunlardagi har blokda `rounds` set / aylana (qizish va cho'zilishga tegilmaydi). */
+export function withAllRounds(program: Program, rounds: number): Program {
+  const n = clampRounds(rounds);
+  const out = { ...program };
+  for (const wd of Object.keys(out) as unknown as Weekday[]) {
+    out[wd] = { ...out[wd], blocks: out[wd].blocks.map((b) => (isEasyBlock(b) ? b : { ...b, rounds: n })) };
+  }
+  return out;
+}
+
+/** Hamma bloklarda set / aylana soni bir xil bo'lsa — o'sha son, aks holda undefined. */
+export function commonRounds(program: Program): number | undefined {
+  const all = new Set(Object.values(program).flatMap((d) => d.blocks.filter((b) => !isEasyBlock(b)).map((b) => b.rounds)));
+  return all.size === 1 ? [...all][0] : undefined;
 }
 
 /** v11 migratsiyasi: har blokda kamida `min` set / aylana (ko'pi o'zgarmaydi). */
@@ -135,8 +155,9 @@ export const useProgram = create<ProgramStore>()(
       customExercises: {},
       setRounds: (wd, blockId, rounds) =>
         set((s) => ({
-          program: editBlock(s.program, wd, blockId, () => ({ rounds: Math.max(MIN_ROUNDS, Math.min(10, rounds)) })),
+          program: editBlock(s.program, wd, blockId, () => ({ rounds: clampRounds(rounds) })),
         })),
+      setAllRounds: (rounds) => set((s) => ({ program: withAllRounds(s.program, rounds) })),
       setRest: (wd, blockId, seconds) =>
         set((s) => ({
           program: editBlock(s.program, wd, blockId, () => ({ restSeconds: Math.max(15, Math.min(300, seconds)) })),

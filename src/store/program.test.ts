@@ -3,7 +3,9 @@ import { DEFAULT_PROGRAM } from "@/data/program";
 import type { Program } from "@/data/types";
 import {
   TRISET_REST_SEC,
+  commonRounds,
   useProgram,
+  withAllRounds,
   withDefaultDayIfEmpty,
   withDefaultsForBlankDays,
   withMinRounds,
@@ -115,6 +117,35 @@ describe("dastur migratsiyasi v13 — Shanba", () => {
     const next = withDefaultDayIfEmpty(old, 6);
     expect(next[6]).toEqual(DEFAULT_PROGRAM[6]);
     expect(next[1].blocks[0].rounds).toBe(6);
+  });
+});
+
+describe("setlar soni 1–7 (Sozlamalar)", () => {
+  it("barcha kunlardagi har blok bir xil songa o'tadi, boshqa tahrirlar saqlanadi", () => {
+    const old: Program = JSON.parse(JSON.stringify(DEFAULT_PROGRAM));
+    old[1].blocks[0].restSeconds = 45;
+    const next = withAllRounds(old, 2);
+    for (const d of Object.values(next)) for (const b of d.blocks) expect(b.rounds, b.id).toBe(2);
+    expect(next[1].blocks[0].restSeconds).toBe(45);
+    expect(commonRounds(next)).toBe(2);
+    expect(old[1].blocks[0].rounds).toBe(4); // asl obyekt o'zgarmaydi
+  });
+
+  it("1 dan kam va 7 dan ko'p bo'lmaydi; turlicha bo'lsa commonRounds — undefined", () => {
+    expect(commonRounds(withAllRounds(DEFAULT_PROGRAM, 0))).toBe(1);
+    expect(commonRounds(withAllRounds(DEFAULT_PROGRAM, 12))).toBe(7);
+    const mixed = withAllRounds(DEFAULT_PROGRAM, 3);
+    mixed[6] = { ...mixed[6], blocks: mixed[6].blocks.map((b, i) => (i === 0 ? { ...b, rounds: 5 } : b)) };
+    expect(commonRounds(mixed)).toBeUndefined();
+  });
+
+  it("Dastur sahifasidagi blok tugmasi ham 1–7", () => {
+    useProgram.getState().replaceAll({ program: JSON.parse(JSON.stringify(DEFAULT_PROGRAM)), customExercises: {} });
+    const id = DEFAULT_PROGRAM[1].blocks[0].id;
+    useProgram.getState().setRounds(1, id, 1);
+    expect(useProgram.getState().program[1].blocks[0].rounds).toBe(1);
+    useProgram.getState().setRounds(1, id, 9);
+    expect(useProgram.getState().program[1].blocks[0].rounds).toBe(7);
   });
 });
 

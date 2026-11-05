@@ -7,8 +7,11 @@ import type { Prescription, Program, WorkoutDay } from "./types";
 
 /** Foydalanuvchi so'rovi: takrorli mashqlar — 25 takror (diapazonsiz). Shanba bundan mustasno: hujjatdagi takrorlar. */
 export const TARGET_REPS = 25;
-/** Foydalanuvchi so'rovi: har blokda kamida 4 set / aylana. */
+/** Standart dasturda har blokda kamida 4 set / aylana (foydalanuvchi so'rovi; keyin 1–7 oralig'ida o'zi o'zgartiradi). */
 export const MIN_ROUNDS = 4;
+/** Foydalanuvchi so'rovi: set / aylana sonini 1 dan 7 gacha tanlash mumkin (Sozlamalar va Dastur sahifasi). */
+export const ROUNDS_MIN = 1;
+export const ROUNDS_MAX = 7;
 /** Foydalanuvchi so'rovi: dam — trisetdan keyin doim 2 daqiqa, oddiy setlarda 1,5 daqiqa (blok oxirida ham). */
 export const TRISET_REST_SEC = 120;
 export const STRAIGHT_REST_SEC = 90;

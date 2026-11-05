@@ -12,9 +12,9 @@ import { tashkentToday } from "@/lib/date";
 import { useActive } from "@/store/activeSession";
 import { EMPTY_HISTORY, useHistory } from "@/store/history";
 import { useHydrated } from "@/store/hydration";
-import { useProgram } from "@/store/program";
+import { commonRounds, useProgram } from "@/store/program";
 import { useSettings } from "@/store/settings";
-import { DEFAULT_PROGRAM } from "@/data/program";
+import { DEFAULT_PROGRAM, ROUNDS_MAX, ROUNDS_MIN } from "@/data/program";
 import type { Settings } from "@/data/types";
 
 function TimerSettings() {
@@ -61,6 +61,47 @@ function TimerSettings() {
           </div>
         ))}
       </div>
+    </Card>
+  );
+}
+
+const ROUND_OPTIONS = Array.from({ length: ROUNDS_MAX - ROUNDS_MIN + 1 }, (_, i) => ROUNDS_MIN + i);
+
+/** Barcha kunlardagi har blok uchun bir xil set / aylana soni. */
+function RoundsSettings() {
+  const current = useProgram((st) => commonRounds(st.program));
+  const setAllRounds = useProgram((st) => st.setAllRounds);
+  return (
+    <Card>
+      <h2 className="text-lg font-bold">Setlar soni</h2>
+      <p className="mt-1 text-sm text-muted">
+        Barcha kunlardagi har blok uchun set / aylana soni. Alohida blokni Dastur sahifasida o&apos;zgartirish mumkin.
+      </p>
+      <div
+        className="mt-3 grid grid-cols-7 gap-1 rounded-2xl border border-white/10 bg-white/[0.04] p-1.5 backdrop-blur-md"
+        role="radiogroup"
+        aria-label="Setlar soni"
+      >
+        {ROUND_OPTIONS.map((n) => (
+          <button
+            key={n}
+            type="button"
+            role="radio"
+            aria-checked={current === n}
+            aria-label={`${n} set`}
+            onClick={() => setAllRounds(n)}
+            className={`tabular flex min-h-12 items-center justify-center rounded-xl text-lg font-bold transition-all ${
+              current === n ? "glass-btn-accent shadow-[0_0_12px_rgba(34,197,94,0.3)]" : "text-muted hover:text-text hover:bg-white/[0.04]"
+            }`}
+          >
+            {n}
+          </button>
+        ))}
+      </div>
+      <p className="mt-2 text-sm text-muted">
+        {current == null ? "Hozir bloklarda turlicha — birini tanlasangiz, hammasi bir xil bo'ladi." : `Hozir: har blokda ${current} ta.`}{" "}
+        Boshlangan mashg&apos;ulotga ta&apos;sir qilmaydi.
+      </p>
     </Card>
   );
 }
@@ -299,6 +340,7 @@ export default function SettingsPage() {
       {hydrated ? (
         <div className="grid grid-cols-1 items-start gap-4 px-4 lg:grid-cols-2">
           <CloudSyncCard />
+          <RoundsSettings />
           <TimerSettings />
           <SoundSettings />
           <ThemeSettings />
