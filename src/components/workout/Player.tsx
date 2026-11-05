@@ -28,6 +28,7 @@ import { RatingButtons } from "../RatingButtons";
 import { VideoButton } from "../VideoButton";
 import { Button, ConfirmDialog, Modal, Stepper } from "../ui";
 import { CircleTimer, useNow } from "./CircleTimer";
+import { useSpaceConfirm } from "./useSpaceConfirm";
 import { useTicker } from "./useTicker";
 
 type Work = Extract<Step, { kind: "work" }>;
@@ -281,6 +282,7 @@ function RepsWork({
           onClick={onDone}
         >
           Bajardim
+          <SpaceHint />
         </Button>
         <RatingButtons exerciseId={ex.id} name={ex.nameUz} />
       </div>
@@ -435,6 +437,7 @@ function TrisetWork({
           onClick={onFinishRound}
         >
           <CheckCircle2 size={24} className="mr-1" /> Trisetni tugatdim (Dam olishga o&apos;tish)
+          <SpaceHint />
         </Button>
       </div>
 
@@ -447,6 +450,15 @@ function TrisetWork({
         </Modal>
       )}
     </div>
+  );
+}
+
+/** Klaviaturali qurilmada (aniq ko'rsatkich bor) — tugmani Probel ham bosishini eslatadi. */
+function SpaceHint() {
+  return (
+    <kbd className="ml-2 hidden rounded-lg border border-current/40 px-2 py-0.5 font-sans text-xs font-semibold opacity-80 [@media(hover:hover)_and_(pointer:fine)]:inline-block">
+      Probel
+    </kbd>
   );
 }
 
@@ -609,6 +621,10 @@ export function Player({ player }: { player: PlayerState }) {
     nextLabel = "O'tkazish";
     isAccent = false;
   }
+
+  // Probel — "Bajardim" / "Trisetni tugatdim". Vaqtli mashq va dam paytida ishlamaydi (tasodifan o'tkazib yubormaslik uchun).
+  const spaceConfirms = step.kind === "work" && (!!(group && trisetBlock) || player.targets[player.currentStepIndex] == null);
+  useSpaceConfirm(onNextAction, spaceConfirms);
 
   const upNext = step.kind === "prepare" || step.kind === "transition" || step.kind === "rest" ? upNextFor(player, lookup) : undefined;
 
