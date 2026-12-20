@@ -5,12 +5,14 @@ import type { Backup } from "@/lib/backup";
 export interface Tombstones {
   sessions: string[]; // SessionLog.id
   weights: string[]; // BodyWeightLog.date
+  videoLinks?: string[]; // exerciseId
+  ratings?: string[]; // exerciseId
 }
 
 /** Bulutda saqlanadigan hujjat: zaxira nusxa formati + oxirgi o'zgarish vaqti + o'chirish belgilari. */
 export type SyncDoc = Backup & { updatedAt: number; tombstones: Tombstones };
 
-export const EMPTY_TOMBSTONES: Tombstones = { sessions: [], weights: [] };
+export const EMPTY_TOMBSTONES: Tombstones = { sessions: [], weights: [], videoLinks: [], ratings: [] };
 
 const uniq = (xs: string[]) => [...new Set(xs)];
 
@@ -26,19 +28,44 @@ function unionBy<T>(a: T[], b: T[], key: (x: T) => string, prefer: (x: T, y: T) 
   return [...map.values()];
 }
 
+function mergeRecord<V>(
+  older: Record<string, V>,
+  newer: Record<string, V>,
+  dead: Set<string>,
+  newerDead: Set<string>,
+): Record<string, V> {
+  const merged: Record<string, V> = { ...older, ...newer };
+  for (const k of dead) {
+    // Agar yangiroq qurilmada qayta qo'shilgan bo'lsa — saqlanadi; aks holda o'chiriladi.
+    if (!(k in newer) || newerDead.has(k)) delete merged[k];
+  }
+  return merged;
+}
+
 /**
  * Ikki qurilma hujjatini birlashtiradi (sof funksiya):
  * - mashg'ulotlar va tana vazni — birlashma (o'chirilganlar chiqariladi); bir xil yozuvdan — yangirog'i;
- * - dastur, sozlamalar, video havolalar, baholar — oxirgi o'zgartirilgan hujjatniki (baholar/havolalar kalit bo'yicha ustiga);
+ * - dastur, sozlamalar, video havolalar, baholar — oxirgi o'zgartirilgan hujjatniki (baholar/havolalar kalit bo'yicha ustiga, o'chirilganlari chiqariladi);
  * - updatedAt — kattasi.
  */
 export function mergeDocs(local: SyncDoc, remote: SyncDoc): SyncDoc {
   const localNewer = local.updatedAt >= remote.updatedAt;
   const newer = localNewer ? local : remote;
   const older = localNewer ? remote : local;
+
+  const newerDeadV = new Set(newer.tombstones.videoLinks ?? []);
+  const newerDeadR = new Set(newer.tombstones.ratings ?? []);
+  const deadV = new Set(uniq([...(local.tombstones.videoLinks ?? []), ...(remote.tombstones.videoLinks ?? [])]));
+  const deadR = new Set(uniq([...(local.tombstones.ratings ?? []), ...(remote.tombstones.ratings ?? [])]));
+
+  const videoLinks = mergeRecord(older.history.videoLinks, newer.history.videoLinks, deadV, newerDeadV);
+  const ratings = mergeRecord(older.history.ratings, newer.history.ratings, deadR, newerDeadR);
+
   const tombstones: Tombstones = {
     sessions: uniq([...local.tombstones.sessions, ...remote.tombstones.sessions]),
     weights: uniq([...local.tombstones.weights, ...remote.tombstones.weights]),
+    videoLinks: [...deadV].filter((k) => !(k in videoLinks)),
+    ratings: [...deadR].filter((k) => !(k in ratings)),
   };
   const deadS = new Set(tombstones.sessions);
   const deadW = new Set(tombstones.weights);
@@ -59,8 +86,8 @@ export function mergeDocs(local: SyncDoc, remote: SyncDoc): SyncDoc {
     history: {
       sessions,
       bodyWeight,
-      videoLinks: { ...older.history.videoLinks, ...newer.history.videoLinks },
-      ratings: { ...older.history.ratings, ...newer.history.ratings },
+      videoLinks,
+      ratings,
     },
   };
 }

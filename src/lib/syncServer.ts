@@ -47,12 +47,16 @@ export async function handleSync(request: Request, storage: SyncStorage): Promis
   if (request.method === "GET") {
     const found = await storage.read(path);
     if (!found) return json(404, { error: "not_found" });
-    return json(200, { doc: JSON.parse(found.body), etag: normalizeEtag(found.etag) });
+    try {
+      return json(200, { doc: JSON.parse(found.body) as unknown, etag: normalizeEtag(found.etag) });
+    } catch {
+      return json(500, { error: "corrupt_doc" });
+    }
   }
 
   if (request.method === "PUT") {
     const text = await request.text();
-    if (text.length > MAX_DOC_BYTES) return json(413, { error: "too_large" });
+    if (new TextEncoder().encode(text).length > MAX_DOC_BYTES) return json(413, { error: "too_large" });
     let payload: { doc?: unknown; etag?: unknown };
     try {
       payload = JSON.parse(text);
@@ -61,8 +65,10 @@ export async function handleSync(request: Request, storage: SyncStorage): Promis
     }
     const doc = payload?.doc as { app?: unknown } | undefined;
     if (!doc || typeof doc !== "object" || doc.app !== "kuch") return json(400, { error: "bad_doc" });
+    const serialized = JSON.stringify(doc);
+    if (new TextEncoder().encode(serialized).length > MAX_DOC_BYTES) return json(413, { error: "too_large" });
     const etag = typeof payload.etag === "string" ? normalizeEtag(payload.etag) : null;
-    const res = await storage.write(path, JSON.stringify(doc), etag);
+    const res = await storage.write(path, serialized, etag);
     if (res === "conflict") return json(412, { error: "conflict" });
     return json(200, { etag: normalizeEtag(res.etag) });
   }

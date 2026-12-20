@@ -5,10 +5,13 @@ import { DEFAULT_PROGRAM } from "./program";
 import { EXERCISE_VIDEOS } from "./videos";
 
 describe("mashq videolari", () => {
-  it("dasturdagi har bir mashqning demo videosi bor", () => {
+  it("dasturdagi har bir mashqning demo videosi va lokal MP4 fayli bor", () => {
     const ids = Object.values(DEFAULT_PROGRAM).flatMap((day) => day.blocks.flatMap((b) => b.items.map((p) => p.exerciseId)));
-    const missing = [...new Set(ids)].filter((id) => !EXERCISE_MAP[id]?.video);
-    expect(missing).toEqual([]);
+    const unique = [...new Set(ids)];
+    const missingYt = unique.filter((id) => !EXERCISE_MAP[id]?.video);
+    const missingLocal = unique.filter((id) => !EXERCISE_MAP[id]?.localVideo);
+    expect(missingYt).toEqual([]);
+    expect(missingLocal).toEqual([]);
   });
 
   it("faqat mavjud mashqlar uchun va to'g'ri formatdagi ID'lar", () => {

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { handleSync as handleApiSync, MAX_DOC_BYTES } from "../../api/sync";
 import { handleSync, syncPath, type SyncStorage } from "./syncServer";
 
 const CODE = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
@@ -75,5 +76,21 @@ describe("sinxronlash serveri", () => {
     const [path] = [...s.files.keys()];
     expect(path).toBe(await syncPath(CODE));
     expect(path).not.toContain(CODE);
+  });
+
+  it("api/sync: obyekt body hajmini cheklaydi va buzilgan JSON'da 500 qaytaradi", async () => {
+    const s = memory();
+    const huge = {
+      method: "PUT",
+      headers: { authorization: `Bearer ${CODE}` },
+      body: { doc: { app: "kuch", pad: "x".repeat(MAX_DOC_BYTES + 10) }, etag: null },
+    };
+    expect((await handleApiSync(huge, s)).status).toBe(413);
+
+    const p = await syncPath(CODE);
+    s.files.set(p, { body: "{not-json", etag: "e1" });
+    const bad = await handleApiSync({ method: "GET", headers: { authorization: `Bearer ${CODE}` } }, s);
+    expect(bad.status).toBe(500);
+    expect(await bad.json()).toEqual({ error: "corrupt_doc" });
   });
 });

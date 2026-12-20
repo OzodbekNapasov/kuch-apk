@@ -1,6 +1,7 @@
 "use client";
 
 import type { EndSignal } from "@/engine/signals";
+import { nativeDuckAudio } from "@/lib/native";
 
 /** Web Audio API bilan sintez qilingan signallar — audio fayl kerak emas. */
 let ctx: AudioContext | null = null;
@@ -58,6 +59,8 @@ interface Note {
 function playNotes(notes: Note[], volume: number) {
   const c = getCtx();
   if (!c || volume <= 0) return;
+  const totalSec = notes.reduce((m, n) => Math.max(m, n.at + n.dur), 0);
+  if (totalSec > 0) nativeDuckAudio(Math.ceil((totalSec + 0.15) * 1000));
   if (c.state === "suspended") void c.resume().catch(() => {});
   try {
     const t0 = c.currentTime + 0.01;

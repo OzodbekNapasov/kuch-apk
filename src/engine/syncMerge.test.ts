@@ -61,6 +61,24 @@ describe("sinxronlash: birlashtirish", () => {
     expect(mergeDocs(a, b).history.ratings).toEqual({ pushup: "like", plank: "dislike" });
   });
 
+  it("o'chirilgan baho va video havolalar boshqa qurilmadan qaytib kelmaydi (qayta qo'shilsa tiklanadi)", () => {
+    const older = doc({ ratings: { pushup: "like", plank: "like" }, videoLinks: { pushup: "https://youtu.be/dQw4w9WgXcQ" } }, 100);
+    const deleted = {
+      ...doc({ ratings: { plank: "like" }, videoLinks: {} }, 200),
+      tombstones: { sessions: [], weights: [], ratings: ["pushup"], videoLinks: ["pushup"] },
+    };
+    const merged = mergeDocs(older, deleted);
+    expect(merged.history.ratings).toEqual({ plank: "like" });
+    expect(merged.history.videoLinks).toEqual({});
+    expect(merged.tombstones.ratings).toEqual(["pushup"]);
+
+    // Yangi qurilmada qayta baho qo'yilsa — tiklanadi
+    const readded = doc({ ratings: { pushup: "dislike", plank: "like" } }, 300);
+    const merged2 = mergeDocs(merged, readded);
+    expect(merged2.history.ratings).toEqual({ pushup: "dislike", plank: "like" });
+    expect(merged2.tombstones.ratings).toEqual([]);
+  });
+
   it("sameData vaqt belgilariga qaramaydi; removedKeys o'chirilganlarni topadi", () => {
     const a = doc({ sessions: [session("a", 1)] }, 100);
     expect(sameData(a, { ...a, updatedAt: 999, exportedAt: "boshqa" })).toBe(true);

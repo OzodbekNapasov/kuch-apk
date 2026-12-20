@@ -10,8 +10,8 @@ import { Button, Modal } from "./ui";
 
 function OfflineNote() {
   return (
-    <div className="flex items-center gap-3 rounded-2xl bg-warn-soft p-4 text-warn" role="status">
-      <WifiOff aria-hidden />
+    <div className="flex items-center gap-3 rounded-[14px] bg-[#ff9f0a]/16 p-4 text-[14px] font-medium text-[#ff9f0a]" role="status">
+      <WifiOff aria-hidden size={18} />
       Video uchun internet kerak.
     </div>
   );
@@ -29,10 +29,13 @@ export function VideoButton({ exercise, compact }: { exercise: Exercise; compact
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
   const [error, setError] = useState("");
-  const ref = (saved ? parseYouTubeUrl(saved) : null) ?? exercise.video ?? null;
+  const savedRef = saved ? parseYouTubeUrl(saved) : null;
+  const ref = savedRef ?? exercise.video ?? null;
+  const localSrc = !savedRef ? exercise.localVideo : undefined;
+  const hasAnyVideo = Boolean(localSrc || ref);
 
   const openVideo = () => {
-    if (ref) setOpen(true);
+    if (hasAnyVideo) setOpen(true);
     else if (online) window.open(searchUrl(exercise.nameEn), "_blank", "noopener,noreferrer");
     else setOpen(true);
   };
@@ -52,7 +55,7 @@ export function VideoButton({ exercise, compact }: { exercise: Exercise; compact
     <>
       <div className={`flex gap-2 ${compact ? "" : "flex-wrap"}`}>
         <Button onClick={openVideo} className={compact ? "flex-1" : "flex-1 min-w-48"} aria-label={`${exercise.nameUz}: to'g'ri bajarish videosi`}>
-          {ref ? <PlayCircle aria-hidden size={20} /> : <Search aria-hidden size={20} />}
+          {hasAnyVideo ? <PlayCircle aria-hidden size={18} /> : <Search aria-hidden size={18} />}
           {compact ? "Video" : "To'g'ri bajarish videosi"}
         </Button>
         <Button
@@ -64,16 +67,35 @@ export function VideoButton({ exercise, compact }: { exercise: Exercise; compact
             setEditing(true);
           }}
         >
-          <Link2 aria-hidden size={20} />
+          <Link2 aria-hidden size={18} />
           {!compact && (saved ? "Havola" : "Havola qo'shish")}
         </Button>
       </div>
 
       <Modal open={open} onClose={() => setOpen(false)} title={exercise.nameUz} wide>
-        {!online ? (
+        {localSrc ? (
+          <div className="space-y-3">
+            <div className="aspect-video w-full overflow-hidden rounded-[16px] bg-black">
+              <video src={localSrc} controls autoPlay loop muted playsInline className="h-full w-full object-contain" />
+            </div>
+            {online && exercise.video && (
+              <p className="text-center text-[12px] text-muted">
+                Lokal offline video ijro etilmoqda ·{" "}
+                <a
+                  href={`https://www.youtube.com/watch?v=${exercise.video.id}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-[#0a84ff] hover:underline"
+                >
+                  YouTube&apos;da to&apos;liq ko&apos;rish
+                </a>
+              </p>
+            )}
+          </div>
+        ) : !online ? (
           <OfflineNote />
         ) : ref ? (
-          <div className="aspect-video w-full overflow-hidden rounded-2xl bg-black">
+          <div className="aspect-video w-full overflow-hidden rounded-[16px] bg-black">
             <iframe
               src={embedUrl(ref)}
               title={`${exercise.nameUz} — video`}
@@ -88,7 +110,7 @@ export function VideoButton({ exercise, compact }: { exercise: Exercise; compact
 
       <Modal open={editing} onClose={() => setEditing(false)} title="YouTube havolasi">
         <label className="block">
-          <span className="mb-2 block text-sm text-muted">{exercise.nameUz} uchun video havolasini joylashtiring</span>
+          <span className="mb-2 block text-[14px] text-muted">{exercise.nameUz} uchun video havolasini joylashtiring</span>
           <input
             type="url"
             inputMode="url"
@@ -96,15 +118,15 @@ export function VideoButton({ exercise, compact }: { exercise: Exercise; compact
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             placeholder="https://youtu.be/…"
-            className="min-h-14 w-full rounded-2xl border border-border bg-surface-2 px-4 text-base outline-none focus:border-accent"
+            className="min-h-12 w-full rounded-[12px] bg-[#2c2c2e] px-3.5 text-[16px] text-text placeholder:text-muted outline-none focus:ring-2 focus:ring-[#30d158]"
           />
         </label>
         {error && (
-          <p className="mt-2 text-sm text-danger" role="alert">
+          <p className="mt-2 text-[13px] text-[#ff453a]" role="alert">
             {error}
           </p>
         )}
-        <div className="mt-4 grid grid-cols-2 gap-3">
+        <div className="mt-4 grid grid-cols-2 gap-2.5">
           {saved ? (
             <Button
               variant="danger"
@@ -113,7 +135,7 @@ export function VideoButton({ exercise, compact }: { exercise: Exercise; compact
                 setEditing(false);
               }}
             >
-              <Trash2 aria-hidden size={18} /> O&apos;chirish
+              <Trash2 aria-hidden size={17} /> O&apos;chirish
             </Button>
           ) : (
             <Button onClick={() => setEditing(false)}>Bekor qilish</Button>

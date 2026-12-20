@@ -166,15 +166,30 @@ function logFor(state: PlayerState, index: number, value: number): SetLog | unde
   };
 }
 
+function unpauseIfPaused(state: PlayerState, now: number): PlayerState {
+  if (state.status !== "paused") return state;
+  return {
+    ...state,
+    status: "running",
+    stepStartedAt: now,
+    pausedTotal: state.pausedTotal + (state.pausedAt != null ? now - state.pausedAt : 0),
+    pausedAt: undefined,
+    savedAt: now,
+  };
+}
+
 function goTo(state: PlayerState, index: number, startedAt: number, now: number): PlayerState {
   const clamped = Math.max(0, Math.min(index, state.steps.length - 1));
   const finished = state.steps[clamped]?.kind === "done";
+  const pausedTotal = finished && state.pausedAt != null ? state.pausedTotal + (now - state.pausedAt) : state.pausedTotal;
   return {
     ...state,
     currentStepIndex: clamped,
     stepStartedAt: startedAt,
     pausedElapsed: 0,
     adjust: 0,
+    pausedTotal,
+    pausedAt: finished ? undefined : state.pausedAt,
     status: finished ? "finished" : state.status === "paused" ? "paused" : "running",
     ...(finished ? { endedAt: now } : {}),
     savedAt: now,
@@ -202,25 +217,33 @@ export function playerReducer(state: PlayerState, action: PlayerAction): PlayerS
       if (value == null && state.targets[state.currentStepIndex] != null) {
         value = Math.min(stepElapsed(state, now), currentDuration(state) ?? 0);
       }
-      const logged = withLog(state, state.currentStepIndex, value);
-      return goTo(logged, state.currentStepIndex + 1, now, now);
+      const resumed = unpauseIfPaused(state, now);
+      const logged = withLog(resumed, resumed.currentStepIndex, value);
+      return goTo(logged, logged.currentStepIndex + 1, now, now);
     }
 
     case "batch_next": {
       if (state.status === "finished" || state.status === "idle") return state;
       const group = trisetGroup(state);
       if (!group) return state;
+      const resumed = unpauseIfPaused(state, now);
       // Faqat joriy aylana qadamlari yoziladi (eskirgan indekslar e'tiborga olinmaydi).
-      const logged = group.reduce((acc, i) => withLog(acc, i, action.logs[i]), state);
+      const logged = group.reduce((acc, i) => withLog(acc, i, action.logs[i]), resumed);
       return goTo(logged, group[group.length - 1] + 1, now, now);
     }
 
     case "prev": {
       if (state.status === "idle") return state;
-      // Trisetda butun aylana bitta oyna — undan oldingi qadamga qaytiladi.
-      const target = (trisetGroup(state)?.[0] ?? state.currentStepIndex) - 1;
-      if (target < 0) return state;
-      return goTo({ ...state, status: state.status === "finished" ? "running" : state.status, endedAt: undefined }, target, now, now);
+      // Trisetda butun aylana bitta oyna — undan oldingi qadamga qaytiladi; qaytgan qadam triset bo'lsa boshiga tushiladi.
+      const rawTarget = (trisetGroup(state)?.[0] ?? state.currentStepIndex) - 1;
+      if (rawTarget < 0) return state;
+      const target = trisetGroup(state, rawTarget)?.[0] ?? rawTarget;
+      return goTo(
+        { ...state, status: state.status === "finished" ? "running" : state.status, endedAt: undefined, pausedAt: state.status === "finished" ? undefined : state.pausedAt },
+        target,
+        now,
+        now,
+      );
     }
 
     case "pause":

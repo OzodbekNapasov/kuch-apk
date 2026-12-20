@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Kuch</string>
+    <string name="title_activity_main">Kuch</string>
+    <string name="package_name">uz.kuch.app</string>
+    <string name="custom_url_scheme">uz.kuch.app</string>
+</resources>

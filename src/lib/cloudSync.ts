@@ -7,7 +7,7 @@
  * Oqim: GET (bulutdagi hujjat + ETag) → mergeDocs(mahalliy, bulut) → o'zgargan bo'lsa store'larga qo'llash →
  * bulutdan farq qilsa PUT (ETag bilan; 412 — boshqa qurilma oraliqda yozgan, qayta urinish).
  */
-import { mergeDocs, removedKeys, sameData, type SyncDoc } from "@/engine/syncMerge";
+import { EMPTY_TOMBSTONES, mergeDocs, removedKeys, sameData, type SyncDoc } from "@/engine/syncMerge";
 import { makeBackup, parseBackup } from "@/lib/backup";
 import { useHistory } from "@/store/history";
 import { useProgram } from "@/store/program";
@@ -50,6 +50,8 @@ function toSyncDoc(raw: unknown): SyncDoc {
     tombstones: {
       sessions: Array.isArray(t?.sessions) ? t.sessions.filter((x) => typeof x === "string") : [],
       weights: Array.isArray(t?.weights) ? t.weights.filter((x) => typeof x === "string") : [],
+      videoLinks: Array.isArray(t?.videoLinks) ? t.videoLinks.filter((x) => typeof x === "string") : [],
+      ratings: Array.isArray(t?.ratings) ? t.ratings.filter((x) => typeof x === "string") : [],
     },
   };
 }
@@ -157,20 +159,33 @@ function touch(immediate = false) {
 
 /** Yangi kod bilan bulutli saqlashni yoqish: shu qurilmadagi ma'lumot asosiy bo'ladi. */
 export function enableSync(code: string) {
-  useSync.setState({ code, etag: null, localUpdatedAt: Date.now(), status: "idle", error: null });
+  useSync.setState({ code, disabled: false, etag: null, localUpdatedAt: Date.now(), status: "idle", error: null });
   return syncNow();
 }
 
 /** Boshqa qurilmadagi kod bilan ulash: mashg'ulotlar birlashadi, dastur va sozlamalar — bulutdagi. */
 export function joinSync(code: string) {
-  useSync.setState({ code, etag: null, localUpdatedAt: -1, status: "idle", error: null });
+  useSync.setState({ code, disabled: false, etag: null, localUpdatedAt: -1, tombstones: EMPTY_TOMBSTONES, status: "idle", error: null });
   return syncNow();
 }
 
 /** Shu qurilmada o'chirish (bulutdagi va mahalliy ma'lumotlar qoladi). */
 export function disableSync() {
   window.clearTimeout(pushTimer);
-  useSync.setState({ code: null, etag: null, status: "off", error: null });
+  useSync.setState({ code: null, disabled: true, etag: null, status: "off", error: null });
+}
+
+/**
+ * Bulutga sinxronlamasdan (va tombstone yaratmasdan) mahalliy store'larni o'zgartirish —
+ * masalan, "Hammasini tozalash" faqat shu qurilmani tozalaydi, bulutdagi nusxaga tegmaydi.
+ */
+export function runWithoutSync(fn: () => void) {
+  applying = true;
+  try {
+    fn();
+  } finally {
+    applying = false;
+  }
 }
 
 /** Store kuzatuvchilari va triggerlar; hidratsiyadan keyin bir marta chaqiriladi. Qaytaradi — to'xtatish funksiyasi. */
@@ -192,14 +207,23 @@ export function startCloudSync(): () => void {
         prev.bodyWeight.map((x) => x.date),
         s.bodyWeight.map((x) => x.date),
       );
-      if (goneS.length || goneW.length) {
-        const t = useSync.getState().tombstones;
-        useSync.setState({ tombstones: { sessions: [...t.sessions, ...goneS], weights: [...t.weights, ...goneW] } });
+      const goneV = removedKeys(Object.keys(prev.videoLinks), Object.keys(s.videoLinks));
+      const goneR = removedKeys(Object.keys(prev.ratings), Object.keys(s.ratings));
+
+      const curS = new Set(s.sessions.map((x) => x.id));
+      const curW = new Set(s.bodyWeight.map((x) => x.date));
+      const curV = new Set(Object.keys(s.videoLinks));
+      const curR = new Set(Object.keys(s.ratings));
+      const prevT = useSync.getState().tombstones;
+      const nextT = {
+        sessions: [...new Set([...prevT.sessions, ...goneS])].filter((k) => !curS.has(k)),
+        weights: [...new Set([...prevT.weights, ...goneW])].filter((k) => !curW.has(k)),
+        videoLinks: [...new Set([...(prevT.videoLinks ?? []), ...goneV])].filter((k) => !curV.has(k)),
+        ratings: [...new Set([...(prevT.ratings ?? []), ...goneR])].filter((k) => !curR.has(k)),
+      };
+      if (JSON.stringify(nextT) !== JSON.stringify(prevT)) {
+        useSync.setState({ tombstones: nextT });
       }
-      // Vazn qayta kiritilsa — o'chirish belgisi olib tashlanadi
-      const dates = new Set(s.bodyWeight.map((x) => x.date));
-      const t = useSync.getState().tombstones;
-      if (t.weights.some((d) => dates.has(d))) useSync.setState({ tombstones: { ...t, weights: t.weights.filter((d) => !dates.has(d)) } });
       // Yangi mashg'ulot saqlansa yoki o'chirilsa — zudlik bilan bulutga yoziladi
       const sessionChanged = prev.sessions.length !== s.sessions.length || prev.sessions !== s.sessions;
       touch(sessionChanged);

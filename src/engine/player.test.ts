@@ -156,6 +156,30 @@ describe("player", () => {
       expect(s.steps[s.currentStepIndex].kind).toBe("rest");
     });
 
+    it("prev: trisetdan keyingi damdan orqaga qaytganda trisetning 1-qadamiga tushadi", () => {
+      let s = withBlocks();
+      const first = firstOf(s, "fx-press", 1);
+      const last = firstOf(s, "fx-pushup", 1);
+      const restAfter = last + 1;
+      expect(s.steps[restAfter].kind).toBe("rest");
+      s = { ...run(s, { type: "start", now: T0 }), currentStepIndex: restAfter, stepStartedAt: T0 };
+      s = run(s, { type: "prev", now: T0 });
+      expect(s.currentStepIndex).toBe(first);
+    });
+
+    it("pauzada next yoki batch_next bosilsa pauza yechiladi va keyingi dam sanay boshlaydi", () => {
+      let s = withBlocks();
+      const first = firstOf(s, "fx-press", 1);
+      s = { ...run(s, { type: "start", now: T0 }), currentStepIndex: first, stepStartedAt: T0 };
+      s = run(s, { type: "pause", now: T0 + 10_000 });
+      expect(s.status).toBe("paused");
+      s = run(s, { type: "batch_next", now: T0 + 25_000, logs: { [first]: 12 } });
+      expect(s.status).toBe("running");
+      expect(s.pausedAt).toBeUndefined();
+      expect(s.pausedTotal).toBe(15_000);
+      expect(s.steps[s.currentStepIndex].kind).toBe("rest");
+    });
+
     it("tick: triset ichidagi vaqtli mashq avtomatik o'tkazib yuborilmaydi", () => {
       let s = withBlocks();
       const plank = firstOf(s, "fx-plank");

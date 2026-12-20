@@ -12,8 +12,8 @@ export function RatingButtons({ exerciseId, name, compact }: { exerciseId: strin
   const rating = useHistory((s) => s.ratings[exerciseId]);
   const setRating = useHistory((s) => s.setRating);
   const press = (r: Rating) => setRating(exerciseId, toggleRating(rating, r));
-  const base = `flex items-center justify-center gap-2 rounded-2xl border font-semibold transition active:scale-95 ${
-    compact ? "h-11 w-11" : "min-h-12 flex-1 px-3"
+  const base = `ios-press flex items-center justify-center gap-2 font-semibold transition-colors ${
+    compact ? "h-9 w-9 rounded-full" : "min-h-11 flex-1 rounded-full px-3 text-[15px]"
   }`;
   return (
     <div className={`flex gap-2 ${compact ? "" : "w-full"}`} role="group" aria-label={`${name}: baho`}>
@@ -23,10 +23,12 @@ export function RatingButtons({ exerciseId, name, compact }: { exerciseId: strin
         aria-label={compact ? "Yoqdi" : undefined}
         onClick={() => press("like")}
         className={`${base} ${
-          rating === "like" ? "border-accent/60 bg-accent-soft text-accent-text" : "border-white/10 bg-white/[0.04] text-muted hover:text-text"
+          rating === "like"
+            ? "bg-[#30d158]/20 text-[#30d158]"
+            : "bg-[#2c2c2e] text-muted hover:bg-[#3a3a3c] hover:text-text"
         }`}
       >
-        <ThumbsUp aria-hidden size={compact ? 18 : 20} fill={rating === "like" ? "currentColor" : "none"} />
+        <ThumbsUp aria-hidden size={compact ? 16 : 18} fill={rating === "like" ? "currentColor" : "none"} />
         {!compact && "Yoqdi"}
       </button>
       <button
@@ -35,10 +37,12 @@ export function RatingButtons({ exerciseId, name, compact }: { exerciseId: strin
         aria-label={compact ? "Yoqmadi" : undefined}
         onClick={() => press("dislike")}
         className={`${base} ${
-          rating === "dislike" ? "border-danger/60 bg-danger/15 text-danger" : "border-white/10 bg-white/[0.04] text-muted hover:text-text"
+          rating === "dislike"
+            ? "bg-[#ff453a]/20 text-[#ff453a]"
+            : "bg-[#2c2c2e] text-muted hover:bg-[#3a3a3c] hover:text-text"
         }`}
       >
-        <ThumbsDown aria-hidden size={compact ? 18 : 20} fill={rating === "dislike" ? "currentColor" : "none"} />
+        <ThumbsDown aria-hidden size={compact ? 16 : 18} fill={rating === "dislike" ? "currentColor" : "none"} />
         {!compact && "Yoqmadi"}
       </button>
     </div>
@@ -50,8 +54,8 @@ export function RatingBadge({ exerciseId }: { exerciseId: string }) {
   const rating = useHistory((s) => s.ratings[exerciseId]);
   if (!rating) return null;
   return rating === "like" ? (
-    <ThumbsUp aria-label="Yoqqan" size={16} className="shrink-0 text-accent-text" fill="currentColor" />
+    <ThumbsUp aria-label="Yoqqan" size={15} className="shrink-0 text-[#30d158]" fill="currentColor" />
   ) : (
-    <ThumbsDown aria-label="Yoqmagan" size={16} className="shrink-0 text-danger" fill="currentColor" />
+    <ThumbsDown aria-label="Yoqmagan" size={15} className="shrink-0 text-[#ff453a]" fill="currentColor" />
   );
 }

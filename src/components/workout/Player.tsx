@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { CheckCircle2, Info, Pause, Play, SkipBack, SkipForward, Square } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { CheckCircle2, Info, Pause, Play, RotateCcw, SkipBack, SkipForward, Square } from "lucide-react";
 import type { Block, Exercise, Prescription, Step } from "@/data/types";
 import {
   currentDuration,
@@ -13,10 +13,13 @@ import {
   trisetGroup,
   type PlayerState,
 } from "@/engine/player";
+import { VIBRATION } from "@/engine/signals";
 import { defaultReps, lastResult } from "@/engine/stats";
-import { speak } from "@/lib/audio";
+import { playCountdown, playSignal, speak, unlockAudio } from "@/lib/audio";
 import { formatClock } from "@/lib/date";
 import { blockKindLabel, prescriptionLabel, setLabel, sideName, sideWord, stepContext } from "@/lib/format";
+import { buzz, tapHaptic } from "@/lib/haptics";
+import { nativeStartRestTimer, nativeStopRestTimer, subscribeBackButton, subscribeRestActions } from "@/lib/native";
 import { useWakeLock } from "@/lib/wakeLock";
 import { useActive } from "@/store/activeSession";
 import { useHistory } from "@/store/history";
@@ -43,7 +46,7 @@ function restNote(step: Extract<Step, { kind: "rest" }>, blocks: Block[]): strin
 function Elapsed({ player }: { player: PlayerState }) {
   const now = useNow(1000, player.status === "running");
   return (
-    <span className="tabular text-2xl font-black text-text drop-shadow-sm short:text-xl lowh:text-xl" aria-label="Umumiy o'tgan vaqt">
+    <span className="tabular text-[17px] font-bold tracking-tight text-text sm:text-[18px]" aria-label="Umumiy o'tgan vaqt">
       {formatClock(sessionElapsed(player, now))}
     </span>
   );
@@ -75,7 +78,7 @@ function upNextFor(player: PlayerState, lookup: ReturnType<typeof useLookup>): U
 function SetBadge({ text }: { text?: string }) {
   if (!text) return null;
   return (
-    <p className="shrink-0 rounded-2xl border border-emerald-500/30 bg-emerald-500/15 px-3 py-1.5 text-right text-sm font-bold leading-tight text-accent-text">
+    <p className="shrink-0 rounded-[12px] bg-[#30d158]/16 px-2.5 py-1 text-right text-[12.5px] font-semibold leading-tight text-[#30d158]">
       {text.split(" · ").map((part) => (
         <span key={part} className="block">
           {part}
@@ -89,28 +92,30 @@ function SetBadge({ text }: { text?: string }) {
 function TrisetNextCard({ next, items, title }: { next: UpNext; items: Prescription[]; title: string }) {
   const lookup = useLookup();
   return (
-    <div className="glass-card rounded-3xl p-3.5">
+    <div className="ios-card rounded-[20px] p-4">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-xs font-semibold uppercase tracking-wider text-muted">{title}:</p>
-          <p className="mt-0.5 text-lg font-bold leading-tight text-text">{next.blockTitle}</p>
+          <p className="text-[12px] font-medium uppercase tracking-[0.04em] text-muted">{title}</p>
+          <p className="mt-0.5 text-[18px] font-bold leading-snug text-text">{next.blockTitle}</p>
         </div>
         <SetBadge text={next.setText} />
       </div>
-      <ol className="mt-3 space-y-2.5 short:mt-2 short:space-y-1.5">
+      <ol className="mt-3 space-y-2.5 short:mt-1.5 short:space-y-1.5">
         {items.map((p, i) => {
           const ex = lookup(p.exerciseId);
           if (!ex) return null;
           return (
             <li key={`${p.exerciseId}-${i}`} className="flex items-center gap-3">
-              <div className="w-32 shrink-0 short:hidden sm:w-44">
-                <ExerciseAnimation exercise={ex} eager aspect="aspect-video" className="rounded-2xl!" />
+              <div className="w-28 shrink-0 short:hidden sm:w-36">
+                <ExerciseAnimation exercise={ex} eager autoplay aspect="aspect-video" className="rounded-[12px]!" />
               </div>
-              <div className="flex min-w-0 gap-2">
-                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-accent text-sm font-extrabold text-accent-ink">{i + 1}</span>
+              <div className="flex min-w-0 gap-2.5">
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#30d158] text-[12.5px] font-bold text-black">
+                  {i + 1}
+                </span>
                 <div className="min-w-0">
-                  <p className="text-base font-bold leading-snug text-text">{ex.nameUz}</p>
-                  <p className="mt-0.5 text-base font-bold text-accent-text">{prescriptionLabel(p, ex)}</p>
+                  <p className="line-clamp-2 text-[14px] font-semibold leading-snug text-text sm:text-[15px]">{ex.nameUz}</p>
+                  <p className="mt-0.5 text-[13px] font-semibold text-[#30d158] tabular">{prescriptionLabel(p, ex)}</p>
                 </div>
               </div>
             </li>
@@ -128,20 +133,20 @@ function NextCard({ next, title = "Keyingi" }: { next?: UpNext; title?: string }
   if (!next || !p || !ex) return null;
   if (next.triset) return <TrisetNextCard next={next} items={next.triset} title={title} />;
   return (
-    <div className="glass-card rounded-3xl p-3.5">
+    <div className="ios-card rounded-[20px] p-4">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-xs font-semibold uppercase tracking-wider text-muted">
+          <p className="text-[12px] font-medium uppercase tracking-[0.04em] text-muted">
             {title}
-            {p.focus ? ` · ${p.focus}` : ""}:
+            {p.focus ? ` · ${p.focus}` : ""}
           </p>
-          <p className="mt-0.5 text-lg font-bold leading-tight text-text">{ex.nameUz}</p>
-          <p className="mt-1 text-base font-bold text-accent-text">{prescriptionLabel(p, ex)}</p>
+          <p className="mt-0.5 text-[18px] font-bold leading-snug text-text">{ex.nameUz}</p>
+          <p className="mt-0.5 text-[15px] font-semibold text-[#30d158] tabular">{prescriptionLabel(p, ex)}</p>
         </div>
         <SetBadge text={next.setText} />
       </div>
-      {/* Dam paytida keyingi mashq texnikasini ko'rib olish uchun — kartaning to'liq kengligida */}
-      <div className="mt-3 short:hidden">
+      {/* Dam paytida keyingi mashq texnikasini ko'rib olish uchun — ekran balandligidan oshib ketmasin */}
+      <div className="mx-auto mt-3 max-w-[min(100%,calc(36vh*16/9))] short:hidden">
         <ExerciseAnimation exercise={ex} eager aspect="aspect-video" />
       </div>
     </div>
@@ -170,7 +175,7 @@ function TimedView({
   return (
     <div className="grid w-full gap-5 landscape:grid-cols-2 landscape:items-center lg:gap-10">
       <div>
-        <h2 className="mb-4 text-center text-2xl font-black tracking-tight text-text short:mb-1 short:text-xl lowh:mb-2 lowh:text-xl">
+        <h2 className="mb-4 text-center text-[24px] font-bold tracking-[-0.02em] text-text short:mb-1 short:text-xl lowh:mb-2 lowh:text-xl">
           {title}
         </h2>
         <CircleTimer
@@ -184,22 +189,36 @@ function TimedView({
       </div>
       <div className="space-y-3.5">
         {showAdjust && (
-          <div className="grid grid-cols-3 gap-2">
-            <Button size="lg" onClick={() => dispatch({ type: "adjust", delta: -15, now: Date.now() })} aria-label="Damni 15 soniya qisqartirish">
+          <div className="grid grid-cols-3 gap-1.5 rounded-full border-[0.5px] border-white/[0.10] bg-[#1c1c1e] p-1 shadow-[inset_0_0.5px_0_rgba(255,255,255,0.08)]">
+            <button
+              type="button"
+              onClick={() => dispatch({ type: "adjust", delta: -15, now: Date.now() })}
+              aria-label="Damni 15 soniya qisqartirish"
+              className="ios-press min-h-[42px] rounded-full bg-[#2c2c2e] text-[15px] font-semibold text-white hover:bg-[#3a3a3c] tabular"
+            >
               −15 s
-            </Button>
-            <Button size="lg" onClick={() => dispatch({ type: "adjust", delta: 15, now: Date.now() })} aria-label="Damni 15 soniya uzaytirish">
+            </button>
+            <button
+              type="button"
+              onClick={() => dispatch({ type: "adjust", delta: 15, now: Date.now() })}
+              aria-label="Damni 15 soniya uzaytirish"
+              className="ios-press min-h-[42px] rounded-full bg-[#2c2c2e] text-[15px] font-semibold text-white hover:bg-[#3a3a3c] tabular"
+            >
               +15 s
-            </Button>
-            <Button size="lg" onClick={() => dispatch({ type: "next", now: Date.now() })}>
+            </button>
+            <button
+              type="button"
+              onClick={() => dispatch({ type: "next", now: Date.now() })}
+              className="ios-press min-h-[42px] rounded-full bg-[#0a84ff]/18 text-[15px] font-semibold text-[#0a84ff] hover:bg-[#0a84ff]/26"
+            >
               O&apos;tkazish
-            </Button>
+            </button>
           </div>
         )}
         <NextCard next={next} title={nextTitle} />
         {note && (
-          <p className="flex gap-2.5 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-3.5 text-sm text-warn backdrop-blur-md short:hidden lowh:hidden" role="note">
-            <Info aria-hidden className="mt-0.5 shrink-0" size={18} />
+          <p className="flex gap-2.5 rounded-[16px] bg-[#ff9f0a]/14 p-3.5 text-[14px] text-[#ff9f0a] short:hidden lowh:hidden" role="note">
+            <Info aria-hidden className="mt-0.5 shrink-0" size={17} />
             <span className="line-clamp-3 leading-relaxed">{note}</span>
           </p>
         )}
@@ -211,44 +230,42 @@ function TimedView({
 function ExerciseHeader({ ex, step, last, compact }: { ex: Exercise; step: Work; last?: number; compact?: boolean }) {
   const unit = ex.measure === "time" ? " s" : "";
   return (
-    <div className={compact ? "text-left" : "text-center space-y-1"}>
+    <div className={compact ? "text-left" : "space-y-1 text-center"}>
       {step.p.focus && (
-        <span className="inline-block rounded-full border border-emerald-500/20 bg-emerald-500/10 px-3 py-0.5 text-xs font-bold uppercase tracking-wider text-emerald-400">
+        <span className="inline-block rounded-full bg-[#30d158]/16 px-2.5 py-0.5 text-[12px] font-semibold uppercase tracking-[0.04em] text-[#30d158]">
           {step.p.focus}
         </span>
       )}
-      <h2 className={`${compact ? "text-xl" : "text-2xl sm:text-3xl short:text-xl lowh:text-xl"} font-black leading-tight text-text`}>
+      <h2 className={`${compact ? "text-xl" : "text-2xl sm:text-[28px] short:text-xl lowh:text-xl"} font-bold leading-tight tracking-[-0.02em] text-text`}>
         {ex.nameUz}
       </h2>
-      <p className="text-xl font-bold text-accent-text short:text-lg lowh:text-lg drop-shadow-sm">
+      <p className="text-[19px] font-semibold text-[#30d158] short:text-lg lowh:text-lg tabular">
         {prescriptionLabel(step.p, ex, false)}
         {ex.perSide && !step.side ? ` · ${sideWord(ex)}` : ""}
         {step.side ? ` · ${sideName(step.side, ex)}` : ""}
       </p>
       {last != null && (
-        <p className="text-sm font-medium text-muted short:text-xs">
-          O&apos;tgan safar: <span className="font-bold text-text">{last}{unit}</span>
+        <p className="text-[14px] text-muted short:text-xs">
+          O&apos;tgan safar: <span className="font-semibold text-text tabular">{last}{unit}</span>
         </p>
       )}
     </div>
   );
 }
 
-/** Yagona oddiy mashq ko'rinishi (katta animatsiya bilan) */
+/** Yagona oddiy mashq ko'rinishi (katta animatsiya bilan, pastda qotirilgan Bajardim tugmasi Player tomonidan beriladi) */
 function RepsWork({
   player,
   step,
   ex,
   value,
   onChange,
-  onDone,
 }: {
   player: PlayerState;
   step: Work;
   ex: Exercise;
   value: number;
   onChange: (v: number) => void;
-  onDone: () => void;
 }) {
   const sessions = useHistory((s) => s.sessions);
   const main = ex.category === "main";
@@ -256,34 +273,25 @@ function RepsWork({
   const [info, setInfo] = useState(false);
 
   return (
-    <div className="grid w-full gap-5 landscape:grid-cols-2 landscape:items-center lg:gap-10">
-      {/* Katta animatsiya ramkasi */}
-      <div className="relative w-full max-w-xl mx-auto">
-        <ExerciseAnimation exercise={ex} eager aspect="aspect-[4/3]" className="w-full" />
+    <div className="grid w-full gap-4 landscape:grid-cols-2 landscape:items-center lg:gap-8">
+      {/* Katta animatsiya ramkasi — ekran balandligiga mos */}
+      <div className="relative mx-auto w-full max-w-[min(100%,calc(54vh*16/9))]">
+        <ExerciseAnimation exercise={ex} eager autoplay controls cue={ex.cues[0]} aspect="aspect-video" className="w-full" />
         <button
           type="button"
           onClick={() => setInfo(true)}
           aria-label="Texnika va video"
-          className="absolute right-3 top-3 flex h-11 w-11 items-center justify-center rounded-2xl border border-white/20 bg-black/60 text-white backdrop-blur-md shadow-lg transition hover:bg-black/80 active:scale-95"
+          className="ios-press absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full border-[0.5px] border-white/15 bg-black/65 text-white backdrop-blur-md hover:bg-black/80"
         >
-          <Info aria-hidden size={20} />
+          <Info aria-hidden size={18} />
         </button>
       </div>
 
-      <div className="space-y-5 short:space-y-3 lowh:space-y-3">
+      <div className="space-y-4 short:space-y-2 lowh:space-y-2">
         <ExerciseHeader ex={ex} step={step} last={last} />
-        <div className="glass-card rounded-3xl p-4">
-          <Stepper label="Qaytarishlar" value={value} onChange={onChange} min={0} max={200} size="xl" />
+        <div className="ios-card rounded-[20px] p-4">
+          <Stepper label="Qaytarishlar" value={value} onChange={onChange} min={0} max={300} size="xl" />
         </div>
-        <Button
-          variant="primary"
-          size="xl"
-          className="w-full text-2xl font-bold py-5 shadow-[0_0_24px_rgba(34,197,94,0.35)]"
-          onClick={onDone}
-        >
-          Bajardim
-          <SpaceHint />
-        </Button>
         <RatingButtons exerciseId={ex.id} name={ex.nameUz} />
       </div>
 
@@ -297,16 +305,25 @@ function RepsWork({
   );
 }
 
-/** Vaqtli mashq ko'rinishi (katta animatsiya + aylana taymer) */
+/** Vaqtli mashq ko'rinishi (katta animatsiya + Apple Watch Activity Ring taymer) */
 function TimeWork({ player, step, ex }: { player: PlayerState; step: Work; ex: Exercise }) {
   const sessions = useHistory((s) => s.sessions);
   const last = ex.category === "main" ? lastResult(ex.id, sessions, step.round, step.side, player.id) : undefined;
   const total = currentDuration(player) ?? 0;
+  const [info, setInfo] = useState(false);
   return (
     <div className="grid w-full gap-6 landscape:grid-cols-2 landscape:items-center lg:gap-10">
       <div className="space-y-3">
-        <div className="w-full max-w-md mx-auto">
-          <ExerciseAnimation exercise={ex} eager aspect="aspect-[4/3]" className="w-full" />
+        <div className="relative mx-auto w-full max-w-md">
+          <ExerciseAnimation exercise={ex} eager controls cue={ex.cues[0]} aspect="aspect-[4/3]" className="w-full" />
+          <button
+            type="button"
+            onClick={() => setInfo(true)}
+            aria-label="Texnika va video"
+            className="ios-press absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full border-[0.5px] border-white/15 bg-black/65 text-white backdrop-blur-md hover:bg-black/80"
+          >
+            <Info aria-hidden size={18} />
+          </button>
         </div>
         <ExerciseHeader ex={ex} step={step} last={last} />
       </div>
@@ -321,124 +338,267 @@ function TimeWork({ player, step, ex }: { player: PlayerState; step: Work; ex: E
           <RatingButtons exerciseId={ex.id} name={ex.nameUz} />
         </div>
       </div>
+
+      <Modal open={info} onClose={() => setInfo(false)} title={ex.nameUz}>
+        <TechniqueDetails exercise={ex} />
+        <div className="mt-4">
+          <VideoButton exercise={ex} compact />
+        </div>
+      </Modal>
     </div>
   );
 }
 
 /**
- * Trisetlarni bir oynada ko'rsatish (barcha mashqlari bir joyda).
- * Har bir mashqdan keyin "Keyingi" bosish shart emas — oxirida bitta bosish bilan set to'liq tugaydi!
+ * Triset kartochkasi ichidagi vaqtli mashqlar (plank, wall-sit, isometric curl) uchun mini taymer.
+ * Date.now() asosida sanaydi; oxirgi 3 soniyada tik-tik, 0 da tugash signali va tebranish beradi.
+ */
+function TrisetMiniTimer({ targetSec, name }: { targetSec: number; name: string }) {
+  const [running, setRunning] = useState(false);
+  const [done, setDone] = useState(false);
+  const [elapsedBase, setElapsedBase] = useState(0);
+  const [startedAt, setStartedAt] = useState<number | null>(null);
+  const [now, setNow] = useState(() => Date.now());
+  const lastBeepRef = useRef(-1);
+
+  const elapsed = running && startedAt != null ? elapsedBase + Math.max(0, (now - startedAt) / 1000) : elapsedBase;
+  const rem = Math.max(0, targetSec - elapsed);
+  const shown = Math.ceil(rem - 0.001);
+  const frac = targetSec > 0 ? Math.min(1, rem / targetSec) : 0;
+
+  useEffect(() => {
+    if (!running || startedAt == null) return;
+    const tick = () => {
+      const t = Date.now();
+      setNow(t);
+      const left = Math.max(0, targetSec - (elapsedBase + Math.max(0, (t - startedAt) / 1000)));
+      const sec = Math.ceil(left);
+      const { sound, volume, vibration } = useSettings.getState().settings;
+      if (left > 0 && sec >= 1 && sec <= 3 && sec !== lastBeepRef.current) {
+        lastBeepRef.current = sec;
+        if (sound) playCountdown(volume);
+      }
+      if (left <= 0) {
+        setRunning(false);
+        setStartedAt(null);
+        setElapsedBase(targetSec);
+        setDone(true);
+        if (sound) playSignal("rest", volume);
+        if (vibration) buzz(VIBRATION.rest);
+      }
+    };
+    const id = window.setInterval(tick, 200);
+    return () => window.clearInterval(id);
+  }, [running, startedAt, elapsedBase, targetSec]);
+
+  const toggle = () => {
+    unlockAudio();
+    if (running) {
+      const t = Date.now();
+      setElapsedBase((b) => b + (startedAt != null ? Math.max(0, (t - startedAt) / 1000) : 0));
+      setRunning(false);
+      setStartedAt(null);
+    } else {
+      const t = Date.now();
+      if (done || rem <= 0) {
+        setElapsedBase(0);
+        setDone(false);
+      }
+      lastBeepRef.current = -1;
+      setNow(t);
+      setStartedAt(t);
+      setRunning(true);
+    }
+  };
+
+  const reset = () => {
+    setRunning(false);
+    setStartedAt(null);
+    setElapsedBase(0);
+    setDone(false);
+    lastBeepRef.current = -1;
+  };
+
+  const urgent = running && shown > 0 && shown <= 3;
+
+  return (
+    <div className="mb-2.5 rounded-[14px] bg-[#2c2c2e]/75 p-2.5">
+      <div className="flex items-center justify-between gap-2">
+        <div role="timer" aria-label={`${name}: ${shown} soniya qoldi`}>
+          <span className={`tabular text-[20px] font-bold ${done ? "text-[#30d158]" : urgent ? "text-[#ff453a]" : "text-text"}`}>
+            {done ? "Tugadi!" : formatClock(shown)}
+          </span>
+        </div>
+        <div className="flex items-center gap-1.5">
+          <Button
+            variant={running ? "secondary" : "primary"}
+            pill
+            onClick={toggle}
+            aria-label={running ? `${name}: taymerni to'xtatish` : `${name}: taymerni boshlash`}
+            className="min-h-8 px-3 text-[13px]"
+          >
+            {running ? <Pause aria-hidden size={13} /> : <Play aria-hidden size={13} fill="currentColor" />}
+            {running ? "Pauza" : done ? "Qayta" : "Boshlash"}
+          </Button>
+          {(elapsedBase > 0 || running || done) && (
+            <button
+              type="button"
+              onClick={reset}
+              aria-label={`${name}: taymerni qaytarish`}
+              className="ios-press flex h-8 w-8 items-center justify-center rounded-full bg-[#3a3a3c] text-text hover:bg-[#48484a]"
+            >
+              <RotateCcw aria-hidden size={13} />
+            </button>
+          )}
+        </div>
+      </div>
+      <div className="mt-2 h-1 w-full overflow-hidden rounded-full bg-white/[0.12]">
+        <div
+          className={`h-full rounded-full transition-[width] duration-200 ${urgent ? "bg-[#ff453a]" : "bg-[#30d158]"}`}
+          style={{ width: `${Math.round(frac * 100)}%` }}
+        />
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Triset: chapda bitta KATTA doimiy takrorlanadigan video (~60% kenglik),
+ * o'ngda trisetdagi barcha mashqlar bitta oynada (istalganini bosib videosini ko'rish va takrorini sozlash mumkin).
+ * Pastdagi bitta "Trisetni tugatdim (Dam olishga o'tish)" tugmasi bilan darhol dam olishga o'tiladi.
  */
 function TrisetWork({
   player,
-  block,
-  round,
   group,
-  onFinishRound,
+  activePos,
+  onSelect,
   values,
   onChange,
 }: {
   player: PlayerState;
-  block: Block;
-  round: number;
   group: number[];
-  onFinishRound: () => void;
+  activePos: number;
+  onSelect: (pos: number) => void;
   values: Record<number, number>;
   onChange: (index: number, value: number) => void;
 }) {
   const lookup = useLookup();
   const [activeModalEx, setActiveModalEx] = useState<Exercise | null>(null);
   const items = group.map((index) => ({ step: player.steps[index] as Work, index }));
+  const safePos = Math.max(0, Math.min(activePos, items.length - 1));
+  const current = items[safePos];
+  const currentEx = current ? lookup(current.step.p.exerciseId) : undefined;
+  const currentVal = current ? (values[current.index] ?? 0) : 0;
+  const currentTimed = current ? player.targets[current.index] != null : false;
+
+  if (!current || !currentEx) return null;
 
   return (
-    <div className="w-full space-y-6">
-      {/* Sarlavha qismi */}
-      <div className="text-center space-y-1.5">
-        <span className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/15 px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-emerald-400 backdrop-blur-md shadow-[0_0_12px_rgba(34,197,94,0.2)]">
-          Triset · {round}-aylana (Jami {block.rounds} ta)
-        </span>
-        <h2 className="text-2xl font-black text-text sm:text-3xl">{block.title}</h2>
-        <p className="text-sm text-muted max-w-md mx-auto">
-          Mashqlarni ketma-ket bajaring. Tayyor bo&apos;lgach, bitta tugma bilan dam olishga o&apos;ting.
-        </p>
+    <div className="grid w-full gap-4 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] lg:items-center lg:gap-6">
+      {/* CHAP TOMON: Katta, uzoqdan ham tiniq ko'rinadigan doimiy video */}
+      <div className="flex min-w-0 flex-col gap-2.5">
+        <div className="relative mx-auto w-full max-w-[min(100%,calc(52vh*16/9))]">
+          <ExerciseAnimation exercise={currentEx} eager autoplay controls cue={currentEx.cues[0]} aspect="aspect-video" className="w-full rounded-[22px]!" />
+          <span className="pointer-events-none absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full border-[0.5px] border-white/15 bg-black/70 px-3 py-1 text-[13px] font-semibold text-[#30d158] backdrop-blur-md tabular">
+            {safePos + 1} / {items.length} · {prescriptionLabel(current.step.p, currentEx, false)}
+          </span>
+          <button
+            type="button"
+            onClick={() => setActiveModalEx(currentEx)}
+            aria-label="Texnika va video"
+            className="ios-press absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full border-[0.5px] border-white/15 bg-black/65 text-white backdrop-blur-md hover:bg-black/80"
+          >
+            <Info aria-hidden size={18} />
+          </button>
+        </div>
+
+        {/* Tanlangan mashq nomi va baho */}
+        <div className="ios-card flex items-center justify-between gap-3 rounded-[18px] px-4 py-2.5">
+          <div className="min-w-0">
+            <h2 className="truncate text-[18px] font-bold leading-snug tracking-[-0.015em] text-text sm:text-[19px]">
+              {currentEx.nameUz}
+              {current.step.side ? ` · ${sideName(current.step.side, currentEx)}` : ""}
+            </h2>
+            <p className="mt-0.5 truncate text-[13px] text-muted">{currentEx.muscles.join(" · ")}</p>
+          </div>
+          <div className="shrink-0">
+            <RatingButtons exerciseId={currentEx.id} name={currentEx.nameUz} compact />
+          </div>
+        </div>
       </div>
 
-      {/* Mashqlar ro'yxati (Katta animatsiyalar bilan) */}
-      <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+      {/* O'NG TOMON: Trisetdagi barcha mashqlar bitta oynada */}
+      <div className="flex min-w-0 flex-col gap-2">
         {items.map(({ step: st, index: idx }, i) => {
           const ex = lookup(st.p.exerciseId);
           if (!ex) return null;
+          const isActive = i === safePos;
           const val = values[idx] ?? 0;
           const timed = player.targets[idx] != null;
-          return (
-            <div
-              key={idx}
-              className="glass-card relative flex flex-col justify-between rounded-3xl p-4.5 transition-all duration-300 hover:border-white/20"
-            >
-              {/* Yuqori raqam va texnika */}
-              <div className="mb-3 flex items-center justify-between">
-                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-accent text-accent-ink font-extrabold text-sm shadow-[0_0_12px_rgba(34,197,94,0.35)]">
-                  {i + 1}
-                </span>
-                <span className="text-xs font-bold px-3 py-1 rounded-full bg-white/[0.06] border border-white/10 text-accent-text tabular">
-                  {prescriptionLabel(st.p, ex, false)}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setActiveModalEx(ex)}
-                  aria-label="Texnika ko'rish"
-                  className="flex h-8 w-8 items-center justify-center rounded-xl bg-white/[0.08] hover:bg-white/[0.16] text-muted hover:text-text transition"
-                >
-                  <Info size={16} />
-                </button>
-              </div>
 
-              {/* Katta tiniq animatsiya */}
-              <div className="relative mb-3.5 w-full">
-                <ExerciseAnimation exercise={ex} eager aspect="aspect-[4/3]" className="w-full" />
-              </div>
-
-              {/* Nomi */}
-              <div className="mb-4 text-center">
-                <h3 className="text-lg font-bold leading-snug text-text">
-                  {ex.nameUz}
-                  {st.side ? ` · ${sideName(st.side, ex)}` : ""}
-                </h3>
-                <p className="text-xs text-muted mt-0.5">{ex.muscles.join(" · ")}</p>
-                <div className="mt-2 flex justify-center">
-                  <RatingButtons exerciseId={ex.id} name={ex.nameUz} compact />
+          if (isActive) {
+            return (
+              <div
+                key={idx}
+                className="rounded-[20px] border border-[#30d158]/45 bg-[#1c1c1e] p-3.5 shadow-[inset_0_0.5px_0_rgba(255,255,255,0.08)]"
+              >
+                <div className="mb-2.5 flex items-center justify-between gap-2">
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#30d158] text-[13px] font-bold text-black">
+                      {i + 1}
+                    </span>
+                    <span className="truncate text-[15px] font-semibold text-text">
+                      {ex.nameUz}
+                      {st.side ? ` · ${sideName(st.side, ex)}` : ""}
+                    </span>
+                  </div>
+                  <span className="shrink-0 rounded-full bg-[#30d158]/16 px-2.5 py-0.5 text-[12px] font-semibold text-[#30d158] tabular">
+                    {prescriptionLabel(st.p, ex, false)}
+                  </span>
                 </div>
-              </div>
 
-              {/* Qaytarish soni boshqaruvi */}
-              <div className="mt-auto pt-3 border-t border-white/10">
+                {currentTimed && <TrisetMiniTimer key={`${idx}-${currentVal}`} targetSec={currentVal} name={ex.nameUz} />}
+
                 <Stepper
                   label={`${ex.nameUz} ${timed ? "soniya" : "qaytarishlar"}`}
                   value={val}
                   onChange={(newVal) => onChange(idx, newVal)}
                   min={0}
-                  max={timed ? 600 : 200}
+                  max={timed ? 600 : 300}
                   step={timed ? 5 : 1}
                   suffix={timed ? "s" : undefined}
                   size="md"
                 />
               </div>
-            </div>
+            );
+          }
+
+          return (
+            <button
+              key={idx}
+              type="button"
+              onClick={() => onSelect(i)}
+              className="ios-card ios-press flex w-full items-center justify-between gap-3 rounded-[18px] px-3.5 py-2.5 text-left hover:bg-[#2c2c2e]/85"
+            >
+              <div className="flex min-w-0 items-center gap-2.5">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#2c2c2e] text-[13px] font-semibold text-muted">
+                  {i + 1}
+                </span>
+                <div className="min-w-0">
+                  <p className="truncate text-[15px] font-semibold text-text">
+                    {ex.nameUz}
+                    {st.side ? ` · ${sideName(st.side, ex)}` : ""}
+                  </p>
+                  <p className="truncate text-[12px] text-muted">{ex.muscles.join(" · ")}</p>
+                </div>
+              </div>
+              <span className="shrink-0 rounded-full bg-[#2c2c2e] px-2.5 py-1 text-[13.5px] font-semibold text-[#30d158] tabular">
+                {val}
+                {timed ? " s" : ""}
+              </span>
+            </button>
           );
         })}
-      </div>
-
-      {/* Barcha trisetni bitta tugma bilan tugatish */}
-      <div className="pt-2">
-        <Button
-          variant="primary"
-          size="xl"
-          className="w-full text-xl sm:text-2xl font-bold py-5 shadow-[0_0_32px_rgba(34,197,94,0.4)]"
-          onClick={onFinishRound}
-        >
-          <CheckCircle2 size={24} className="mr-1" /> Trisetni tugatdim (Dam olishga o&apos;tish)
-          <SpaceHint />
-        </Button>
       </div>
 
       {activeModalEx && (
@@ -456,77 +616,109 @@ function TrisetWork({
 /** Klaviaturali qurilmada (aniq ko'rsatkich bor) — tugmani Probel ham bosishini eslatadi. */
 function SpaceHint() {
   return (
-    <kbd className="ml-2 hidden rounded-lg border border-current/40 px-2 py-0.5 font-sans text-xs font-semibold opacity-80 [@media(hover:hover)_and_(pointer:fine)]:inline-block">
+    <kbd className="ml-2 hidden rounded-full bg-black/15 px-2.5 py-0.5 font-sans text-[12px] font-semibold text-black/80 [@media(hover:hover)_and_(pointer:fine)]:inline-block">
       Probel
     </kbd>
   );
 }
 
+/** Apple iOS 18 / Apple Fitness+ Capsule Dock — yuqoridagi 4 ta boshqaruv tugmasi */
 function Controls({
   player,
+  onPrev,
+  canPrev,
   onNext,
   nextLabel = "Keyingi",
   isAccent = false,
+  isSkip = false,
+  confirmFinish,
+  setConfirmFinish,
 }: {
   player: PlayerState;
+  onPrev: () => void;
+  canPrev: boolean;
   onNext: () => void;
   nextLabel?: string;
   isAccent?: boolean;
+  isSkip?: boolean;
+  confirmFinish: boolean;
+  setConfirmFinish: (v: boolean) => void;
 }) {
   const dispatch = useActive((s) => s.dispatch);
-  const [confirm, setConfirm] = useState(false);
   const running = player.status === "running";
-  const btn =
-    "glass-card flex min-h-16 flex-col items-center justify-center gap-0.5 rounded-2xl text-sm font-semibold active:scale-95 lowh:min-h-14 short:min-h-14 short:flex-row short:gap-2 lg:min-h-14 lg:flex-row lg:gap-2 lg:text-base transition";
+  const pillBase =
+    "ios-press flex min-h-[38px] items-center justify-center gap-1.5 rounded-full px-2.5 text-[12px] font-semibold tracking-[-0.01em] sm:min-h-[36px] sm:gap-2 sm:px-3.5 sm:text-[13.5px]";
+  const neutralPill =
+    "bg-[#2c2c2e]/95 text-white border-[0.5px] border-white/[0.08] shadow-[inset_0_0.5px_0_rgba(255,255,255,0.08)] hover:bg-[#3a3a3c]";
+
   return (
     <>
-      <nav aria-label="Mashg'ulot boshqaruvi" className="grid grid-cols-4 gap-2 sm:gap-2.5">
+      <nav
+        aria-label="Mashg'ulot boshqaruvi"
+        className="mx-auto grid w-full max-w-2xl grid-cols-4 gap-1.5 rounded-full border-[0.5px] border-white/[0.12] bg-[#161618]/95 p-1 shadow-[inset_0_0.5px_0_rgba(255,255,255,0.10),0_4px_16px_rgba(0,0,0,0.45)]"
+      >
         <button
           type="button"
-          className={`${btn} disabled:opacity-30`}
-          disabled={(trisetGroup(player)?.[0] ?? player.currentStepIndex) === 0}
-          onClick={() => dispatch({ type: "prev", now: Date.now() })}
+          className={`${pillBase} ${neutralPill} disabled:opacity-30`}
+          disabled={!canPrev}
+          onClick={onPrev}
         >
-          <SkipBack aria-hidden size={20} /> <span className="truncate">Oldingi</span>
+          <SkipBack aria-hidden size={15} strokeWidth={2.2} className="shrink-0" />
+          <span className="truncate">Oldingi</span>
         </button>
         <button
           type="button"
-          className={`${btn} ${running ? "" : "glass-btn-accent text-white"}`}
+          className={`${pillBase} ${
+            running
+              ? neutralPill
+              : "bg-[#ff9f0a] text-black shadow-[inset_0_0.5px_0_rgba(255,255,255,0.35)] hover:brightness-105"
+          }`}
           onClick={() => dispatch({ type: running ? "pause" : "resume", now: Date.now() })}
         >
-          {running ? <Pause aria-hidden size={20} /> : <Play aria-hidden size={20} />}
+          {running ? (
+            <Pause aria-hidden size={15} strokeWidth={2.2} className="shrink-0" />
+          ) : (
+            <Play aria-hidden size={15} fill="currentColor" className="shrink-0" />
+          )}
           <span className="truncate">{running ? "Pauza" : "Davom"}</span>
         </button>
         <button
           type="button"
-          className={`${btn} ${
+          className={`${pillBase} ${
             isAccent
-              ? "glass-btn-accent text-white font-bold shadow-[0_0_20px_rgba(34,197,94,0.45)] ring-2 ring-emerald-400/60"
-              : ""
+              ? "bg-[#30d158] text-black shadow-[inset_0_0.5px_0_rgba(255,255,255,0.35)] hover:brightness-105"
+              : isSkip
+              ? "border-[0.5px] border-[#0a84ff]/28 bg-[#0a84ff]/18 text-[#0a84ff] hover:bg-[#0a84ff]/26"
+              : neutralPill
           }`}
           onClick={onNext}
         >
-          {isAccent ? <CheckCircle2 aria-hidden size={20} /> : <SkipForward aria-hidden size={20} />}
+          {isAccent ? (
+            <CheckCircle2 aria-hidden size={15} strokeWidth={2.3} className="shrink-0" />
+          ) : (
+            <SkipForward aria-hidden size={15} strokeWidth={2.2} className="shrink-0" />
+          )}
           <span className="truncate">{nextLabel}</span>
         </button>
         <button
           type="button"
-          className={`${btn} border-red-500/30 bg-red-500/15 text-red-300 hover:bg-red-500/25`}
-          onClick={() => setConfirm(true)}
+          className={`${pillBase} border-[0.5px] border-[#ff453a]/25 bg-[#ff453a]/16 text-[#ff453a] hover:bg-[#ff453a]/25`}
+          onClick={() => setConfirmFinish(true)}
         >
-          <Square aria-hidden size={18} /> <span className="truncate">Tugatish</span>
+          <Square aria-hidden size={13} fill="currentColor" className="shrink-0" />
+          <span className="truncate">Tugatish</span>
         </button>
       </nav>
       <ConfirmDialog
-        open={confirm}
+        open={confirmFinish}
         title="Mashg'ulot tugatilsinmi?"
         message="Bajarilgan barcha setlar jurnalda saqlanadi va xulosada ko'rsatiladi."
         confirmLabel="Tugatish"
         cancelLabel="Davom etish"
         danger
-        onCancel={() => setConfirm(false)}
+        onCancel={() => setConfirmFinish(false)}
         onConfirm={() => {
-          setConfirm(false);
+          setConfirmFinish(false);
           dispatch({ type: "finish", now: Date.now() });
         }}
       />
@@ -560,17 +752,58 @@ export function Player({ player }: { player: PlayerState }) {
   const blocks = player.blocks;
   const step = player.steps[player.currentStepIndex];
   const pct = progressPercent(player);
+  const [confirmFinish, setConfirmFinish] = useState(false);
+
+  // Android apparat "Orqaga" tugmasi: mashg'ulotdan tasodifan chiqib ketmaslik uchun tasdiq oynasini ochadi.
+  useEffect(() => {
+    return subscribeBackButton(() => {
+      setConfirmFinish(true);
+    });
+  }, []);
+
+  // Android Foreground Service bildirishnomasidagi (+15s / O'tkazish) tugmalarini tinglash.
+  useEffect(() => {
+    return subscribeRestActions((action) => {
+      if (action === "plus15") dispatch({ type: "adjust", delta: 15, now: Date.now() });
+      else if (action === "skip") dispatch({ type: "next", now: Date.now() });
+    });
+  }, [dispatch]);
+
+  // Ekran o'chiq paytda ham jonli dam olish taymeri (Android Foreground Service).
+  const restDur = player.status === "running" && step?.kind === "rest" ? currentDuration(player) : undefined;
+  const restEndAt =
+    restDur != null ? Math.round(player.stepStartedAt + Math.max(0, restDur - player.pausedElapsed) * 1000) : null;
+  const restReason = step?.kind === "rest" ? step.reason : null;
+  const restNextExId = step?.kind === "rest" ? step.next?.exerciseId : undefined;
+  useEffect(() => {
+    if (restEndAt == null) {
+      nativeStopRestTimer();
+      return;
+    }
+    const nextEx = restNextExId ? lookup(restNextExId) : undefined;
+    const title = restReason === "block" ? "Blok dami" : "Dam olish";
+    const nextLabel = nextEx ? `Keyingi: ${nextEx.nameUz}` : "Keyingi qadamga tayyorlaning";
+    nativeStartRestTimer(restEndAt, title, nextLabel);
+    return () => {
+      nativeStopRestTimer();
+    };
+  }, [restEndAt, restReason, restNextExId, lookup]);
 
   // Qaytarishli mashq tahriri holati (faqat joriy qadam indeksi uchun amal qiladi)
   const [repsEdits, setRepsEdits] = useState<{ stepIndex: number; value: number } | null>(null);
 
   // Triset ishi bo'lsa — aylanadagi barcha mashqlar bir oynada (bitta tugma bilan yakunlanadi).
   const group = trisetGroup(player);
-  const trisetBlock = group && step.kind === "work" ? blocks.find((b) => b.id === step.blockId) : undefined;
+  const trisetBlock = group && step?.kind === "work" ? blocks.find((b) => b.id === step.blockId) : undefined;
   const groupKey = group ? `${player.id}:${group[0]}` : "";
 
   // Foydalanuvchi o'zgartirgan qiymatlar faqat shu aylana uchun amal qiladi (boshqa aylanada — standart qiymatlar).
   const [edits, setEdits] = useState<{ key: string; values: Record<number, number> }>({ key: "", values: {} });
+  // Triset ichida qaysi mashq (0..n-1) chapdagi katta videoda ko'rsatilayotgani
+  const [trisetNav, setTrisetNav] = useState<{ key: string; pos: number }>({ key: "", pos: 0 });
+  const trisetPos = trisetNav.key === groupKey ? Math.min(trisetNav.pos, Math.max(0, (group?.length ?? 1) - 1)) : 0;
+  const selectTrisetPos = (pos: number) => setTrisetNav({ key: groupKey, pos });
+
   const trisetValues: Record<number, number> = {};
   group?.forEach((i) => {
     const st = player.steps[i] as Work;
@@ -583,31 +816,43 @@ export function Player({ player }: { player: PlayerState }) {
   if (edits.key === groupKey) Object.assign(trisetValues, edits.values);
   const setTrisetValue = (index: number, value: number) =>
     setEdits((prev) => ({ key: groupKey, values: { ...(prev.key === groupKey ? prev.values : {}), [index]: value } }));
-  const finishTrisetRound = () => dispatch({ type: "batch_next", now: Date.now(), logs: trisetValues });
+  const finishTrisetRound = () => {
+    tapHaptic("medium");
+    dispatch({ type: "batch_next", now: Date.now(), logs: trisetValues });
+  };
+  const prevAction = () => {
+    tapHaptic("light");
+    dispatch({ type: "prev", now: Date.now() });
+  };
+  const canPrev = (group?.[0] ?? player.currentStepIndex) > 0;
 
   // Oddiy ishchi mashq uchun default va joriy takrorlar
-  const currentEx = step.kind === "work" ? lookup(step.p.exerciseId) : undefined;
+  const currentEx = step?.kind === "work" ? lookup(step.p.exerciseId) : undefined;
   const currentLast =
-    currentEx?.category === "main" && step.kind === "work"
+    currentEx?.category === "main" && step?.kind === "work"
       ? lastResult(currentEx.id, sessions, (step as Work).round, (step as Work).side, player.id)
       : undefined;
-  const currentDefault = step.kind === "work" ? defaultReps((step as Work).p, currentLast) : 10;
+  const currentDefault = step?.kind === "work" ? defaultReps((step as Work).p, currentLast) : 10;
   const activeReps =
     (repsEdits?.stepIndex === player.currentStepIndex ? repsEdits.value : null) ??
     player.logs[player.currentStepIndex]?.reps ??
     currentDefault;
   const setRepsValue = (value: number) => setRepsEdits({ stepIndex: player.currentStepIndex, value });
-  const finishRepsWork = () => dispatch({ type: "next", now: Date.now(), value: activeReps });
+  const finishRepsWork = () => {
+    tapHaptic("medium");
+    dispatch({ type: "next", now: Date.now(), value: activeReps });
+  };
 
   let onNextAction = () => dispatch({ type: "next", now: Date.now() });
   let nextLabel = "Keyingi";
   let isAccent = false;
+  let isSkip = false;
 
-  if (group && trisetBlock && step.kind === "work") {
+  if (group && trisetBlock && step?.kind === "work") {
     onNextAction = finishTrisetRound;
     nextLabel = "Trisetni tugatdim";
     isAccent = true;
-  } else if (step.kind === "work") {
+  } else if (step?.kind === "work") {
     if (player.targets[player.currentStepIndex] != null) {
       onNextAction = () => dispatch({ type: "next", now: Date.now() });
       nextLabel = "Keyingi";
@@ -617,19 +862,33 @@ export function Player({ player }: { player: PlayerState }) {
       nextLabel = "Bajardim";
       isAccent = true;
     }
-  } else if (step.kind === "rest") {
+  } else if (step?.kind === "rest") {
     nextLabel = "O'tkazish";
     isAccent = false;
+    isSkip = true;
   }
 
-  // Probel — "Bajardim" / "Trisetni tugatdim". Vaqtli mashq va dam paytida ishlamaydi (tasodifan o'tkazib yubormaslik uchun).
-  const spaceConfirms = step.kind === "work" && (!!(group && trisetBlock) || player.targets[player.currentStepIndex] == null);
+  // Probel — "Bajardim" / "Trisetni tugatdim". Pauza, vaqtli mashq va dam paytida ishlamaydi.
+  const spaceConfirms =
+    player.status === "running" && step?.kind === "work" && (!!(group && trisetBlock) || player.targets[player.currentStepIndex] == null);
   useSpaceConfirm(onNextAction, spaceConfirms);
 
-  const upNext = step.kind === "prepare" || step.kind === "transition" || step.kind === "rest" ? upNextFor(player, lookup) : undefined;
+  const upNext = step && (step.kind === "prepare" || step.kind === "transition" || step.kind === "rest") ? upNextFor(player, lookup) : undefined;
 
   let body: React.ReactNode = null;
-  if (step.kind === "prepare") {
+  let bottomAction: { label: string; onClick: () => void } | null = null;
+
+  if (!step) {
+    body = (
+      <div className="ios-card mx-auto w-full max-w-md rounded-[22px] p-6 text-center">
+        <p className="text-[18px] font-bold">Qadam topilmadi</p>
+        <p className="mt-1 text-[14px] text-muted">Mashg&apos;ulotni yakunlab natijalarni saqlashingiz mumkin.</p>
+        <Button variant="primary" pill className="mt-4 w-full" onClick={() => dispatch({ type: "finish", now: Date.now() })}>
+          Yakunlash
+        </Button>
+      </div>
+    );
+  } else if (step.kind === "prepare") {
     body = <TimedView player={player} title="Tayyorlaning" next={upNext} nextTitle="Boshlanadi" />;
   } else if (step.kind === "transition") {
     body = <TimedView player={player} title="Keyingi mashqqa o'ting" next={upNext} nextTitle="Keyingi mashq" />;
@@ -645,13 +904,20 @@ export function Player({ player }: { player: PlayerState }) {
       />
     );
   } else if (group && trisetBlock && step.kind === "work") {
+    const afterStep = player.steps[group[group.length - 1] + 1];
+    const finishText =
+      afterStep?.kind === "rest"
+        ? "Trisetni tugatdim (Dam olishga o'tish)"
+        : afterStep?.kind === "done"
+          ? "Trisetni tugatdim (Yakunlash)"
+          : "Trisetni tugatdim";
+    bottomAction = { label: finishText, onClick: finishTrisetRound };
     body = (
       <TrisetWork
         player={player}
-        block={trisetBlock}
-        round={step.round}
         group={group}
-        onFinishRound={finishTrisetRound}
+        activePos={trisetPos}
+        onSelect={selectTrisetPos}
         values={trisetValues}
         onChange={setTrisetValue}
       />
@@ -659,10 +925,11 @@ export function Player({ player }: { player: PlayerState }) {
   } else if (step.kind === "work") {
     const ex = lookup(step.p.exerciseId);
     if (ex) {
-      body =
-        player.targets[player.currentStepIndex] != null ? (
-          <TimeWork key={player.currentStepIndex} player={player} step={step} ex={ex} />
-        ) : (
+      if (player.targets[player.currentStepIndex] != null) {
+        body = <TimeWork key={player.currentStepIndex} player={player} step={step} ex={ex} />;
+      } else {
+        bottomAction = { label: "Bajardim", onClick: finishRepsWork };
+        body = (
           <RepsWork
             key={player.currentStepIndex}
             player={player}
@@ -670,21 +937,80 @@ export function Player({ player }: { player: PlayerState }) {
             ex={ex}
             value={activeReps}
             onChange={(v) => setRepsValue(v)}
-            onDone={finishRepsWork}
           />
         );
+      }
+    } else {
+      body = (
+        <div className="ios-card mx-auto w-full max-w-md rounded-[22px] p-6 text-center">
+          <p className="text-[18px] font-bold">Mashq topilmadi ({step.p.exerciseId})</p>
+          <Button variant="primary" pill className="mt-4 w-full" onClick={onNextAction}>
+            Keyingisiga o&apos;tish
+          </Button>
+        </div>
+      );
     }
   }
 
+  const headerContext =
+    group && trisetBlock && step?.kind === "work"
+      ? `${blockKindLabel(trisetBlock)} · ${step.round}/${trisetBlock.rounds}-aylana`
+      : step
+        ? stepContext(step, blocks)
+        : "";
+
   return (
-    <div className="safe-top mx-auto flex min-h-dvh w-full max-w-3xl flex-col px-4 lg:max-w-none lg:px-8">
-      <header className="pt-4 short:pt-1 lowh:pt-2 lg:pt-6 shrink-0">
-        <div className="flex items-center justify-between gap-3">
-          <Elapsed player={player} />
-          <span className="truncate text-right text-sm font-semibold text-muted/80">{player.title}</span>
+    <div className="mx-auto flex min-h-dvh w-full max-w-3xl flex-col bg-bg px-4 lg:h-dvh lg:max-w-none lg:overflow-hidden lg:px-6">
+      <header className="ios-material sticky top-0 z-40 -mx-4 shrink-0 border-b-[0.5px] border-white/[0.10] px-4 pb-2.5 pt-[calc(0.5rem+var(--safe-area-inset-top,env(safe-area-inset-top,0px)))] lg:-mx-6 lg:px-6">
+        <div className="mx-auto max-w-3xl space-y-2 lg:max-w-none">
+          {/* Yuqori bir qator: jonli indikator + vaqt · joriy qadam · mashg'ulot nomi va foiz */}
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex shrink-0 items-center gap-2">
+              <span
+                aria-hidden
+                className={`h-2 w-2 rounded-full ${
+                  player.status === "running" ? "bg-[#30d158]" : "bg-[#ff9f0a]"
+                }`}
+              />
+              <Elapsed player={player} />
+              {player.status === "paused" && (
+                <span
+                  className="rounded-full bg-[#ff9f0a]/16 px-2 py-0.5 text-[11px] font-semibold text-[#ff9f0a]"
+                  role="status"
+                >
+                  Pauza
+                </span>
+              )}
+            </div>
+            <p className="min-w-0 flex-1 truncate text-center text-[14px] font-semibold tracking-[-0.01em] text-text sm:text-[15px]">
+              {headerContext}
+            </p>
+            <div className="flex shrink-0 items-center gap-2">
+              <span className="hidden max-w-[240px] truncate text-right text-[13px] font-medium text-muted sm:inline">
+                {player.title}
+              </span>
+              <span className="rounded-full bg-[#2c2c2e] px-2 py-0.5 text-[11.5px] font-semibold text-[#aeaeb2] tabular">
+                {pct}%
+              </span>
+            </div>
+          </div>
+
+          <Controls
+            player={player}
+            onPrev={prevAction}
+            canPrev={canPrev}
+            onNext={onNextAction}
+            nextLabel={nextLabel}
+            isAccent={isAccent}
+            isSkip={isSkip}
+            confirmFinish={confirmFinish}
+            setConfirmFinish={setConfirmFinish}
+          />
         </div>
+
+        {/* Sarlavha pastki qirrasiga biriktirilgan 3px iOS progress chizig'i */}
         <div
-          className="mt-3 h-2.5 w-full overflow-hidden rounded-full bg-white/[0.08] backdrop-blur-md short:mt-1 short:h-2"
+          className="absolute inset-x-0 bottom-0 h-[3px] w-full overflow-hidden bg-white/[0.08]"
           role="progressbar"
           aria-valuemin={0}
           aria-valuemax={100}
@@ -692,25 +1018,34 @@ export function Player({ player }: { player: PlayerState }) {
           aria-label="Mashg'ulot progressi"
         >
           <div
-            className="h-full rounded-full bg-accent transition-[width] duration-300 shadow-[0_0_12px_rgba(34,197,94,0.5)]"
+            className="h-full bg-[#30d158] transition-[width] duration-300"
             style={{ width: `${pct}%` }}
           />
         </div>
-        <p className="mt-2.5 text-center text-lg font-bold text-text short:mt-1 short:text-base lowh:mt-1 lowh:text-base lg:text-xl">
-          {stepContext(step, blocks)}
-        </p>
-        {player.status === "paused" && (
-          <p className="mt-1 text-center font-bold text-warn drop-shadow-sm" role="status">
-            Pauza
-          </p>
-        )}
       </header>
-      <main className="flex flex-1 items-center py-5 short:py-2 lowh:py-2 lg:py-8 pb-32 short:pb-24">{body}</main>
-      <footer className="sticky bottom-0 z-40 -mx-4 px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-3 bg-surface/95 backdrop-blur-xl border-t border-white/10 shadow-[0_-10px_30px_rgba(0,0,0,0.6)] lg:-mx-8 lg:px-8">
-        <div className="mx-auto max-w-3xl lg:max-w-none">
-          <Controls player={player} onNext={onNextAction} nextLabel={nextLabel} isAccent={isAccent} />
+
+      <main className="flex min-h-0 flex-1 items-center py-3 short:py-2 lowh:py-2 lg:overflow-hidden lg:py-3">
+        <div key={groupKey || String(player.currentStepIndex)} className="step-enter w-full">
+          {body}
         </div>
-      </footer>
+      </main>
+
+      {bottomAction && (
+        <footer className="ios-material sticky bottom-0 z-30 -mx-4 shrink-0 border-t-[0.5px] border-white/[0.10] px-4 pb-[calc(0.65rem+var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)))] pt-2.5 lg:-mx-6 lg:px-6">
+          <div className="mx-auto max-w-2xl">
+            <Button
+              variant="primary"
+              size="lg"
+              pill
+              className="w-full min-h-[56px] text-[16px] font-semibold sm:text-[17px]"
+              onClick={bottomAction.onClick}
+            >
+              <CheckCircle2 aria-hidden size={20} strokeWidth={2.3} /> {bottomAction.label}
+              <SpaceHint />
+            </Button>
+          </div>
+        </footer>
+      )}
     </div>
   );
 }

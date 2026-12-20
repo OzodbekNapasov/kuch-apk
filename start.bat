@@ -72,7 +72,7 @@ goto menu
 
 :run_fast
 :: 3000-portda avvalgi ochiq qolgan jarayon bo'lsa, tozalaymiz
-for /f "tokens=5" %%a in ('netstat -aon ^| findstr ":3000" ^| findstr "LISTENING"') do taskkill /f /pid %%a >nul 2>nul
+for /f "tokens=5" %%a in ('netstat -aon ^| findstr ":3000 " ^| findstr "LISTENING"') do taskkill /f /pid %%a >nul 2>nul
 
 echo.
 if exist "out\index.html" goto fast_serve
@@ -98,7 +98,7 @@ call npm start
 goto end
 
 :run_rebuild
-for /f "tokens=5" %%a in ('netstat -aon ^| findstr ":3000" ^| findstr "LISTENING"') do taskkill /f /pid %%a >nul 2>nul
+for /f "tokens=5" %%a in ('netstat -aon ^| findstr ":3000 " ^| findstr "LISTENING"') do taskkill /f /pid %%a >nul 2>nul
 echo.
 echo [MA'LUMOT] Loyiha to'liq qayta yig'ilmoqda (build ^& cache)...
 call npm run build
@@ -110,7 +110,7 @@ if errorlevel 1 (
 goto fast_serve
 
 :run_dev
-for /f "tokens=5" %%a in ('netstat -aon ^| findstr ":3000" ^| findstr "LISTENING"') do taskkill /f /pid %%a >nul 2>nul
+for /f "tokens=5" %%a in ('netstat -aon ^| findstr ":3000 " ^| findstr "LISTENING"') do taskkill /f /pid %%a >nul 2>nul
 echo.
 echo ========================================================
 echo  [OGOHLANTIRISH] Dev server har bir bosishda qayta kompilyatsiya

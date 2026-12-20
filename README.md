@@ -30,9 +30,18 @@ Keyin vercel.com → **Add New… → Project** → GitHub reposini tanlang → 
 (build: `npm run build`, chiqish: `out`, `sw.js` keshlanmaydi). Muhit o'zgaruvchilari kerak emas.
 CLI orqali: `npx vercel --prod`.
 
-## 3. Telefonga o'rnatish (PWA)
+## 3. Telefonga o'rnatish (PWA va Android APK)
 
-**Android (Chrome):** saytni oching → ⋮ menyu → **"Ilovani o'rnatish"** (yoki "Bosh ekranga qo'shish") → O'rnatish.
+**Android APK (Capacitor 8 — to'liq offline, 41 ta video ichida):**
+- **GitHub Actions orqali (kompyuterga Android Studio o'rnatmasdan):** Loyihani GitHub'ga push qiling → **Actions → Build Android APK → Run workflow** → `Kuch-android-apk` artefaktidan tayyor `.apk` faylni yuklab oling.
+- **Lokal yig'ish (JDK 21 + Android SDK o'rnatilgan bo'lsa):**
+  ```bash
+  npm run android:sync
+  cd android && ./gradlew assembleDebug
+  # Tayyor APK: android/app/build/outputs/apk/debug/app-debug.apk
+  ```
+
+**Android (Chrome PWA):** saytni oching → ⋮ menyu → **"Ilovani o'rnatish"** (yoki "Bosh ekranga qo'shish") → O'rnatish.
 Birinchi ochilishdan keyin bir necha soniya kuting — barcha fayllar (≈5,7 MB) keshlanadi, keyin samolyot rejimida ham ochiladi.
 
 **iPhone (Safari):** saytni Safari'da oching → **Ulashish** (kvadrat + strelka) → **"Bosh ekranga"** → Qo'shish.

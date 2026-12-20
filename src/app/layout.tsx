@@ -26,14 +26,11 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: [
-    { media: "(prefers-color-scheme: dark)", color: "#0b0d10" },
-    { media: "(prefers-color-scheme: light)", color: "#f4f6f8" },
-  ],
+  themeColor: "#000000",
 };
 
-/** Mavzu va yon menyu holatini birinchi chizishdan oldin qo'llash (chaqnash va siljishsiz). */
-const themeScript = `(function(){try{var s=(JSON.parse(localStorage.getItem('kuch-settings')||'{}').state||{}).settings||{};var t=s.theme||'system';if(t==='system'){t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'}var d=document.documentElement.dataset;d.theme=t;d.sidebar=s.sidebarCollapsed?'collapsed':'expanded'}catch(e){}})()`;
+/** Yon menyu va qorong'i mavzu holatini birinchi chizishdan oldin qo'llash (chaqnash va siljishsiz). */
+const themeScript = `(function(){try{var s=(JSON.parse(localStorage.getItem('kuch-settings')||'{}').state||{}).settings||{};var d=document.documentElement.dataset;d.theme='dark';d.sidebar=s.sidebarCollapsed?'collapsed':'expanded'}catch(e){}})()`;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
@@ -41,13 +38,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
-      <body className="relative min-h-dvh antialiased overflow-x-hidden selection:bg-emerald-500/30 selection:text-emerald-300">
-        {/* Glassmorphism ambient nurli orqa fon (Mesh glow) */}
-        <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
-          <div className="absolute -left-32 -top-32 h-[450px] w-[450px] rounded-full bg-emerald-500/12 blur-[120px]" />
-          <div className="absolute -right-32 top-1/4 h-[450px] w-[450px] rounded-full bg-blue-500/10 blur-[130px]" />
-          <div className="absolute left-1/3 -bottom-32 h-[500px] w-[500px] rounded-full bg-emerald-600/10 blur-[140px]" />
-        </div>
+      <body className="relative min-h-dvh bg-bg text-text antialiased overflow-x-hidden selection:bg-[#30d158]/30 selection:text-white">
         <Providers>
           {children}
           <BottomNav />

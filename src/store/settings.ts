@@ -17,8 +17,8 @@ export const useSettings = create<SettingsStore>()(
     }),
     {
       name: "kuch-settings",
-      // v2: sidebarCollapsed (yangi maydon — merge standart qiymat bilan to'ldiradi)
-      version: 2,
+      // v2: sidebarCollapsed; v3: reminderEnabled/reminderHour/reminderMinute
+      version: 3,
       migrate: (persisted) => persisted as SettingsStore,
       storage: createJSONStorage(() => localStorage),
       skipHydration: true,

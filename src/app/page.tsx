@@ -6,12 +6,14 @@ import { useMemo, useState } from "react";
 import { ChevronRight, Clock, Moon, Play, TrendingUp } from "lucide-react";
 import { WEEKDAYS, dayTitle, isEmptyDay, type Weekday } from "@/data/types";
 import { DayOverview } from "@/components/DayOverview";
+import { MuscleMap } from "@/components/MuscleMap";
 import { WeekStrip } from "@/components/WeekStrip";
-import { Button, Card, ConfirmDialog, Page, PageHeader, Skeleton } from "@/components/ui";
+import { Button, Card, ConfirmDialog, IosIconBadge, IosSectionHeader, Page, PageHeader, Skeleton } from "@/components/ui";
+import { dayMuscleHeat } from "@/engine/muscles";
 import { progressionList } from "@/engine/progression";
 import { progressPercent } from "@/engine/player";
 import { unlockAudio } from "@/lib/audio";
-import { DAY_NAMES, formatDate, isWorkoutWeekday, mondayOf, nextWorkoutDay } from "@/lib/date";
+import { DAY_NAMES, DAY_SHORT, formatDate, isWorkoutWeekday, mondayOf, nextWorkoutDay } from "@/lib/date";
 import { formatMinutes } from "@/lib/format";
 import { useDayPlan, useStartWorkout, useToday } from "@/lib/useWorkout";
 import { useActive } from "@/store/activeSession";
@@ -22,22 +24,29 @@ import { useLookup, useProgram } from "@/store/program";
 function StartButton({ weekday, label = "Boshlash" }: { weekday: Weekday; label?: string }) {
   const start = useStartWorkout();
   const router = useRouter();
-  const hasActive = useActive((s) => s.player != null && s.player.status !== "finished");
+  const activePlayer = useActive((s) => s.player);
+  const hasActive = activePlayer != null;
+  const isFinished = activePlayer?.status === "finished";
   const [confirm, setConfirm] = useState(false);
   const go = () => {
+    setConfirm(false);
     if (start(weekday)) router.push("/workout");
   };
   return (
     <>
-      <Button variant="primary" size="xl" className="w-full" onClick={() => (hasActive ? setConfirm(true) : go())}>
-        <Play aria-hidden fill="currentColor" size={22} /> {label}
+      <Button variant="primary" size="xl" pill className="w-full" onClick={() => (hasActive ? setConfirm(true) : go())}>
+        <Play aria-hidden fill="currentColor" size={20} /> {label}
       </Button>
       <ConfirmDialog
         open={confirm}
         title="Yangi mashg'ulot boshlansinmi?"
-        message="Tugallanmagan mashg'ulot bor. Yangisini boshlasangiz, u saqlanmasdan o'chadi."
+        message={
+          isFinished
+            ? "Yakunlangan mashg'ulot xulosasi hali ochiq (natijalar tarixga saqlangan). Yangisini boshlasangiz, xulosa oynasi yopiladi."
+            : "Tugallanmagan mashg'ulot bor. Yangisini boshlasangiz, u saqlanmasdan o'chadi."
+        }
         confirmLabel="Boshlash"
-        danger
+        danger={!isFinished}
         onCancel={() => setConfirm(false)}
         onConfirm={go}
       />
@@ -64,16 +73,22 @@ function ResumeCard() {
     router.push("/workout");
   };
   return (
-    <Card className="border-accent/50">
-      <p className="text-sm font-medium text-accent-text">{finished ? "Saqlanmagan natija" : "Tugallanmagan mashg'ulot"}</p>
-      <h2 className="mt-1 text-lg font-bold">{player.title}</h2>
-      <p className="text-sm text-muted">
+    <Card className="border-[#30d158]/35">
+      <p className="text-[13px] font-semibold text-[#30d158]">
+        {finished ? "Yakunlangan mashg'ulot (tarixga saqlangan)" : "Tugallanmagan mashg'ulot"}
+      </p>
+      <h2 className="mt-1 text-[19px] font-bold tracking-[-0.015em] text-text">{player.title}</h2>
+      <p className="mt-0.5 text-[14px] text-muted tabular">
         {formatDate(player.date)} · {progressPercent(player)}% bajarildi
       </p>
-      <div className="mt-3 grid grid-cols-2 gap-3">
-        <Button onClick={() => setConfirm(true)}>Bekor qilish</Button>
-        <Button variant="primary" onClick={resume}>
-          {!finished && <Play aria-hidden fill="currentColor" size={18} />}
+      <div className="mt-3.5 grid grid-cols-2 gap-2.5">
+        {finished ? (
+          <Button pill className="whitespace-nowrap px-3 text-[14px] sm:text-[15px]" onClick={clear}>Yopish</Button>
+        ) : (
+          <Button pill className="whitespace-nowrap px-3 text-[14px] sm:text-[15px]" onClick={() => setConfirm(true)}>Bekor qilish</Button>
+        )}
+        <Button variant="primary" pill className="whitespace-nowrap px-3 text-[14px] sm:text-[15px]" onClick={resume}>
+          {!finished && <Play aria-hidden fill="currentColor" size={15} className="shrink-0" />}
           {finished ? "Xulosaga o'tish" : "Davom ettirish"}
         </Button>
       </div>
@@ -96,21 +111,32 @@ function ResumeCard() {
 
 function TodayWorkout({ weekday, doneToday }: { weekday: Weekday; doneToday: boolean }) {
   const { day, seconds } = useDayPlan(weekday);
+  const lookup = useLookup();
+  const heat = useMemo(() => dayMuscleHeat(day, lookup), [day, lookup]);
   return (
     <Card>
-      <p className="text-sm font-medium text-accent-text">Bugungi mashg&apos;ulot</p>
-      <h2 className="mt-1 text-2xl font-bold">{dayTitle(day)}</h2>
-      <p className="mb-4 text-muted">
+      <p className="text-[13px] font-semibold uppercase tracking-[0.04em] text-[#30d158]">Bugungi mashg&apos;ulot</p>
+      <h2 className="mt-1 text-[24px] font-bold leading-tight tracking-[-0.02em] text-text">{dayTitle(day)}</h2>
+      <p className="mb-4 mt-0.5 text-[14px] text-muted">
         {DAY_NAMES[weekday]}
         {!isEmptyDay(day) && ` · taxminan ${formatMinutes(seconds).replace("~", "")}`}
       </p>
+      {!isEmptyDay(day) && (
+        <div className="mb-3.5">
+          <MuscleMap heat={heat} compact title="Bugungi faol muskullar" />
+        </div>
+      )}
       <DayOverview day={day} />
       <div className="mt-4">
         {isEmptyDay(day) ? (
-          <p className="rounded-2xl bg-surface-2 p-4 text-center text-muted">Bu kun uchun mashqlar hali kiritilmagan.</p>
+          <p className="rounded-[14px] bg-[#2c2c2e] p-4 text-center text-[14px] text-muted">
+            Bu kun uchun mashqlar hali kiritilmagan.
+          </p>
         ) : doneToday ? (
           <>
-            <p className="mb-3 rounded-2xl bg-accent-soft p-3 text-center font-semibold text-accent-text">Bugungi mashg&apos;ulot bajarildi!</p>
+            <p className="mb-3 rounded-[14px] bg-[#30d158]/16 p-3 text-center text-[15px] font-semibold text-[#30d158]">
+              Bugungi mashg&apos;ulot bajarildi!
+            </p>
             <StartButton weekday={weekday} label="Yana boshlash" />
           </>
         ) : (
@@ -127,18 +153,25 @@ function RestDay({ today }: { today: string }) {
   return (
     <Card>
       <div className="flex items-center gap-3">
-        <Moon aria-hidden className="text-accent-text" />
-        <h2 className="text-xl font-bold">Bugun dam — mushaklar dam olishda o&apos;sadi</h2>
+        <IosIconBadge tone="indigo">
+          <Moon size={16} strokeWidth={2.2} />
+        </IosIconBadge>
+        <h2 className="text-[19px] font-bold leading-snug tracking-[-0.015em] text-text">
+          Bugun dam — mushaklar dam olishda o&apos;sadi
+        </h2>
       </div>
-      <p className="mt-3 text-muted">
+      <p className="mt-3 text-[14px] text-muted">
         Keyingi mashg&apos;ulot: <span className="font-semibold text-text">{DAY_NAMES[next.weekday]}</span>, {formatDate(next.date)}
       </p>
-      <Link href={`/day/${next.weekday}`} className="mt-3 flex items-center justify-between rounded-2xl bg-surface-2 p-3">
+      <Link
+        href={`/day/${next.weekday}`}
+        className="ios-press mt-3 flex items-center justify-between rounded-[14px] bg-[#2c2c2e] px-3.5 py-3 hover:bg-[#3a3a3c]"
+      >
         <span>
-          <span className="block font-semibold">{dayTitle(day)}</span>
-          {!isEmptyDay(day) && <span className="text-sm text-muted">{formatMinutes(seconds)}</span>}
+          <span className="block text-[15px] font-semibold text-text">{dayTitle(day)}</span>
+          {!isEmptyDay(day) && <span className="text-[13px] text-muted">{formatMinutes(seconds)}</span>}
         </span>
-        <ChevronRight aria-hidden />
+        <ChevronRight aria-hidden size={18} className="text-muted" />
       </Link>
     </Card>
   );
@@ -151,32 +184,43 @@ function ProgressionHints() {
   const items = useMemo(() => progressionList(program, sessions, lookup), [program, sessions, lookup]);
   if (!items.length) return null;
   return (
-    <Card className="border-warn/40">
-      <h2 className="flex items-center gap-2 font-semibold text-warn">
-        <TrendingUp aria-hidden size={20} /> Bu hafta qiyinlashtirish kerak bo&apos;lgan mashqlar
-      </h2>
-      <ul className="mt-2 space-y-1">
+    <Card className="border-[#ff9f0a]/30">
+      <div className="flex items-center gap-2.5">
+        <IosIconBadge tone="orange">
+          <TrendingUp size={16} strokeWidth={2.2} />
+        </IosIconBadge>
+        <h2 className="text-[15px] font-semibold text-[#ff9f0a]">Bu hafta qiyinlashtirish kerak bo&apos;lgan mashqlar</h2>
+      </div>
+      <ul className="mt-2.5 divide-y-[0.5px] divide-border">
         {items.map((it) => (
           <li key={it.exerciseId}>
-            <Link href={`/day/${it.weekday}`} className="flex min-h-11 items-center justify-between gap-2">
-              <span>{lookup(it.exerciseId)?.nameUz ?? it.exerciseId}</span>
-              <span className="text-sm text-muted">{DAY_NAMES[it.weekday]}</span>
+            <Link
+              href={`/day/${it.weekday}`}
+              className="flex min-h-11 items-center justify-between gap-2 py-1 text-[15px] transition-colors hover:text-[#30d158]"
+            >
+              <span className="text-text">{lookup(it.exerciseId)?.nameUz ?? it.exerciseId}</span>
+              <span className="flex items-center gap-1 text-[13px] text-muted">
+                {DAY_NAMES[it.weekday]}
+                <ChevronRight aria-hidden size={15} className="text-muted/70" />
+              </span>
             </Link>
           </li>
         ))}
       </ul>
-      <p className="mt-2 text-sm text-muted">Tushishni 3–4 soniyaga sekinlashtiring, qalinroq rezina qo&apos;shing yoki aylanish qo&apos;shing.</p>
+      <p className="mt-2.5 text-[13px] leading-relaxed text-muted">
+        Tushishni 3–4 soniyaga sekinlashtiring, qalinroq rezina qo&apos;shing yoki aylanish qo&apos;shing.
+      </p>
     </Card>
   );
 }
 
 function DayPicker() {
   return (
-    <section aria-labelledby="pick" className="space-y-2">
-      <h2 id="pick" className="px-1 font-semibold">
-        Boshqa kunni tanlash
-      </h2>
-      <div className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-2 lg:grid-cols-1">
+    <section aria-labelledby="pick">
+      <IosSectionHeader>
+        <span id="pick">Boshqa kunni tanlash</span>
+      </IosSectionHeader>
+      <div className="ios-card overflow-hidden rounded-[20px] divide-y-[0.5px] divide-border">
         {WEEKDAYS.map((wd) => (
           <DayLink key={wd} weekday={wd} />
         ))}
@@ -188,14 +232,22 @@ function DayPicker() {
 function DayLink({ weekday }: { weekday: Weekday }) {
   const { day, seconds } = useDayPlan(weekday);
   return (
-    <Link href={`/day/${weekday}`} className="glass-card flex min-h-16 items-center justify-between gap-2 rounded-2xl p-3.5 transition-all hover:border-white/20 active:scale-[0.99]">
-      <span className="min-w-0">
-        <span className="block font-semibold text-text">{DAY_NAMES[weekday]}</span>
-        <span className="block truncate text-sm text-muted">
-          {isEmptyDay(day) ? dayTitle(day) : `${dayTitle(day)} · ${formatMinutes(seconds)}`}
+    <Link
+      href={`/day/${weekday}`}
+      className="flex min-h-[60px] items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-white/[0.04] active:bg-white/[0.08]"
+    >
+      <div className="flex min-w-0 items-center gap-3">
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[9px] bg-[#2c2c2e] text-[12px] font-semibold text-[#30d158]">
+          {DAY_SHORT[weekday]}
         </span>
-      </span>
-      <ChevronRight aria-hidden className="shrink-0 text-muted" />
+        <span className="min-w-0">
+          <span className="block text-[16px] font-semibold leading-snug text-text">{DAY_NAMES[weekday]}</span>
+          <span className="block truncate text-[13px] text-muted">
+            {isEmptyDay(day) ? dayTitle(day) : `${dayTitle(day)} · ${formatMinutes(seconds)}`}
+          </span>
+        </span>
+      </div>
+      <ChevronRight aria-hidden size={18} className="shrink-0 text-muted/70" />
     </Link>
   );
 }
@@ -223,7 +275,7 @@ export default function HomePage() {
   return (
     <Page>
       <PageHeader title="Kuch" subtitle={`${DAY_NAMES[wd]}, ${formatDate(today.date)}`} />
-      <div className="space-y-4 px-4 lg:grid lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:items-start lg:gap-6 lg:space-y-0">
+      <div className="space-y-4 px-4 pb-6 lg:grid lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:items-start lg:gap-6 lg:space-y-0">
         <div className="space-y-4">
           <ResumeCard />
           <WeekStrip today={today.date} sessions={sessions} />
@@ -232,8 +284,8 @@ export default function HomePage() {
         <div className="space-y-4">
           <ProgressionHints />
           <DayPicker />
-          <p className="flex items-center justify-center gap-2 pb-2 text-xs text-muted lg:hidden">
-            <Clock aria-hidden size={14} /> Kun Toshkent vaqti bo&apos;yicha aniqlanadi
+          <p className="flex items-center justify-center gap-1.5 pb-2 text-[12px] text-muted lg:hidden">
+            <Clock aria-hidden size={13} /> Kun Toshkent vaqti bo&apos;yicha aniqlanadi
           </p>
         </div>
       </div>

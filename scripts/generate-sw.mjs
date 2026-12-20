@@ -19,7 +19,14 @@ async function walk(dir) {
 
 const files = (await walk(OUT))
   .map((f) => "/" + path.relative(OUT, f).split(path.sep).join("/"))
-  .filter((u) => u !== "/sw.js" && u !== "/404.html" && !u.endsWith(".map") && !u.endsWith("/.DS_Store"));
+  .filter(
+    (u) =>
+      u !== "/sw.js" &&
+      u !== "/404.html" &&
+      !u.startsWith("/videos/") && // videolar ochilganda on-demand keshlanadi (birinchi o'rnatish yengil qoladi)
+      !u.endsWith(".map") &&
+      !u.endsWith("/.DS_Store"),
+  );
 
 // HTML sahifalar toza URL bilan ham keshlanadi: /workout.html → /workout, /index.html → /
 const pages = [];
@@ -42,6 +49,7 @@ const precache = [...new Set([...pages, ...files])];
 const sw = `/* Avtomatik yaratilgan: scripts/generate-sw.mjs — qo'lda tahrirlamang */
 const VERSION = ${JSON.stringify(version)};
 const CACHE = "kuch-" + VERSION;
+const VIDEO_CACHE = "kuch-videos-v1";
 const PAGES = ${JSON.stringify(pages)};
 const PRECACHE = ${JSON.stringify(precache)};
 
@@ -66,7 +74,7 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(
     (async () => {
       const keys = await caches.keys();
-      await Promise.all(keys.filter((k) => k.startsWith("kuch-") && k !== CACHE).map((k) => caches.delete(k)));
+      await Promise.all(keys.filter((k) => k.startsWith("kuch-") && k !== CACHE && k !== VIDEO_CACHE).map((k) => caches.delete(k)));
       await self.clients.claim();
     })(),
   );
@@ -79,12 +87,71 @@ function pageKey(pathname) {
   return null;
 }
 
+async function serveVideo(req, url) {
+  const cache = await caches.open(VIDEO_CACHE);
+  let buf;
+  const hit = await cache.match(url.pathname);
+  if (hit) {
+    buf = await hit.arrayBuffer();
+  } else {
+    try {
+      const net = await fetch(url.pathname);
+      if (!net.ok) return net;
+      buf = await net.arrayBuffer();
+      await cache.put(
+        url.pathname,
+        new Response(buf.slice(0), {
+          status: 200,
+          headers: { "Content-Type": "video/mp4", "Content-Length": String(buf.byteLength) },
+        }),
+      );
+    } catch {
+      return Response.error();
+    }
+  }
+  const total = buf.byteLength;
+  const range = req.headers.get("range");
+  if (!range) {
+    return new Response(buf, {
+      status: 200,
+      headers: { "Content-Type": "video/mp4", "Accept-Ranges": "bytes", "Content-Length": String(total) },
+    });
+  }
+  const m = /^bytes=(\\d*)-(\\d*)$/.exec(range);
+  if (!m) {
+    return new Response(buf, {
+      status: 200,
+      headers: { "Content-Type": "video/mp4", "Accept-Ranges": "bytes", "Content-Length": String(total) },
+    });
+  }
+  const start = m[1] ? Number(m[1]) : 0;
+  const end = m[2] ? Math.min(Number(m[2]), total - 1) : total - 1;
+  if (start < 0 || start > end || start >= total) {
+    return new Response(null, { status: 416, headers: { "Content-Range": "bytes */" + total } });
+  }
+  const slice = buf.slice(start, end + 1);
+  return new Response(slice, {
+    status: 206,
+    headers: {
+      "Content-Type": "video/mp4",
+      "Accept-Ranges": "bytes",
+      "Content-Range": "bytes " + start + "-" + end + "/" + total,
+      "Content-Length": String(slice.byteLength),
+    },
+  });
+}
+
 self.addEventListener("fetch", (event) => {
   const req = event.request;
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return; // YouTube va boshqa tashqi so'rovlar — keshsiz
   if (url.pathname.startsWith("/api/")) return; // bulutli sinxronlash — har doim tarmoqdan, keshlanmaydi
+  if (url.pathname.startsWith("/videos/")) {
+    // Lokal mashq videolari: ochilganda on-demand keshlanadi va offline Range (206) bilan ishlaydi
+    event.respondWith(serveVideo(req, url));
+    return;
+  }
 
   // Sahifa navigatsiyasi: kesh birinchi (lahzalik 0ms yuklanish), fonda esa yangilanish (stale-while-revalidate).
   if (req.mode === "navigate") {

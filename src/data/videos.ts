@@ -20,7 +20,7 @@ export const EXERCISE_VIDEOS: Record<string, YouTubeRef> = {
   "lateral-raise": { id: "z-kOn7flIZg" }, // PureGym · Lateral Raises
   "band-face-pull": { id: "toHfpKStJ48" }, // Onnit · Banded Face Pull
   "one-arm-overhead-extension": { id: "lUKXtm-i21U" }, // OPEX · Single Arm DB Overhead Tricep Extension
-  "band-triceps-pushdown": { id: "p1pmKGJgcr0" }, // Dale Dymkoski · Resistance Band Tricep Pushdown
+  "band-triceps-pushdown": { id: "rdEIMo7EKyA" }, // OPEX Fitness · Banded Tricep Pushdown (11s, 1080p)
   "close-grip-pushup": { id: "VKEbp4SUKmg" }, // PureGym · Tricep Press Up
   "band-chest-press": { id: "9NGo4lZd65o" }, // RADCENTRE · Banded Chest Press
   "slow-negative-pushup": { id: "otG1M7Xl64I" }, // Bulldog Gear · Negative Push-Up
@@ -31,7 +31,7 @@ export const EXERCISE_VIDEOS: Record<string, YouTubeRef> = {
   // ── Chorshanba: asosiy va trisetlar ──
   "dumbbell-squat": { id: "OtOayZUX370" }, // Atomic Athlete · Dumbbell Front Squat
   "dumbbell-romanian-deadlift": { id: "xAL7lHwj30E" }, // Onnit Academy · Dumbbell Romanian Deadlift
-  "dumbbell-calf-raise": { id: "hPA98_r-6e4" }, // Horton Barbell · Standing DB Calf Raises
+  "dumbbell-calf-raise": { id: "ADIDoYt_ko4" }, // OPEX Fitness · Dumbbell Standing Calf Raise (13s, 1080p)
   "reverse-lunge": { id: "xrPteyQLGAo" }, // PureGym · Reverse Lunge
   "dumbbell-glute-bridge": { id: "cruqsnAyU6A" }, // PureGym · Glute Bridge With A Dumbbell
   "air-squat": { id: "l83R5PblSMA" }, // PureGym · Bodyweight squat
@@ -46,16 +46,16 @@ export const EXERCISE_VIDEOS: Record<string, YouTubeRef> = {
   "bodyweight-bent-over-row": { id: "pH3JPmuQf6k" }, // PhysioSpace · BodyWeight Bent Over Row
   // ── Payshanba: orqa va orqa yelka ──
   "dumbbell-bent-over-row": { id: "6gvmcqr226U" }, // PureGym · Dumbbell Bent Over Row
-  "seated-band-row": { id: "IjcDCVPChB8" }, // Fitness My Life · Seated Row With Resistance Band
+  "seated-band-row": { id: "Jy-WCFAofBY" }, // OPEX Fitness · Seated Banded Row (11s, 1080p)
   "one-arm-dumbbell-row": { id: "ZRSGpBUVcNw" }, // PureGym · Single Arm Dumbbell Rows
-  "bent-over-reverse-fly": { id: "evXOlgLTPCw" }, // daniellagimodierept · Bent Over Dumbbell Reverse Fly
+  "bent-over-reverse-fly": { id: "nlkF7_2O_Lw" }, // PureGym · How To Do A Rear Delt Fly (15s, 4K)
   "band-wide-row": { id: "AhnOH_GSAWg" }, // The Fitness Life · Home rear delt row with band (door attachment)
   // ── Payshanba: biceps ──
-  "alternating-dumbbell-curl": { id: "jcA6wqA2Qso" }, // One Minute Tutorial · Alternating Dumbbell Curls
-  "hammer-curl": { id: "OPqe0kCxmR8" }, // One Minute Tutorial · Dumbbell Hammer Curls
-  "band-biceps-curl": { id: "3g-1J2KkX_8" }, // FitnessBlender · Band Bicep Curl
+  "alternating-dumbbell-curl": { id: "o2Tma5Cek48" }, // OPEX Fitness · Alternating Dumbbell Curl (14s, 1080p)
+  "hammer-curl": { id: "B4RznoFvTl4" }, // PureGym · How To Do Hammer Curls (20s, 4K)
+  "band-biceps-curl": { id: "0hZboUNuogA" }, // OPEX Fitness · Banded Bicep Curl (14s, 1080p)
   "slow-eccentric-curl": { id: "s3myFH0kx7M" }, // Elite Performance Institute · Eccentric Bicep Curl
-  "isometric-curl-hold": { id: "wc0RMZdirU4" }, // The Millennial Sports Dropout · Dumbbell Isometric Curl
+  "isometric-curl-hold": { id: "pooBckXrA_g" }, // Em.Powercoaching · Isometric Bicep Curl Hold (9s, 1080p)
   // ── Payshanba: sovush ──
   "childs-pose-lat-stretch": { id: "2pkLUbN34GI" }, // Functional Bodybuilding · Childs Pose with Lat Stretch
   "standing-biceps-stretch": { id: "_pIFGnF7Mfg" }, // CTPO PhysicalTherapy · Standing Bicep Stretching

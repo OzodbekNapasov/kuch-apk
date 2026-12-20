@@ -21,18 +21,21 @@ function ResumeGate() {
   const [confirm, setConfirm] = useState(false);
   const step = player.steps[player.currentStepIndex];
   return (
-    <div className="safe-top mx-auto flex min-h-dvh max-w-xl flex-col justify-center gap-4 px-4">
-      <h1 className="text-center text-3xl font-bold">Mashg&apos;ulotni davom ettirasizmi?</h1>
-      <div className="glass-card rounded-3xl p-5 text-center">
-        <p className="text-lg font-semibold">{player.title}</p>
-        <p className="text-muted">
+    <div className="safe-top mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-4 px-5">
+      <h1 className="text-center text-[28px] font-bold leading-tight tracking-[-0.025em] text-text">
+        Mashg&apos;ulotni davom ettirasizmi?
+      </h1>
+      <div className="ios-card rounded-[20px] p-5 text-center">
+        <p className="text-[18px] font-semibold text-text">{player.title}</p>
+        <p className="mt-1 text-[14px] text-muted tabular">
           {formatDate(player.date)} · {progressPercent(player)}% bajarildi
         </p>
-        <p className="mt-2 font-medium">{stepContext(step, player.blocks)}</p>
+        <p className="mt-2 text-[15px] font-medium text-[#30d158]">{step ? stepContext(step, player.blocks) : ""}</p>
       </div>
       <Button
         variant="primary"
         size="xl"
+        pill
         className="w-full"
         onClick={() => {
           unlockAudio(); // iOS: tegishdan keyin audio yoqiladi
@@ -40,9 +43,9 @@ function ResumeGate() {
           setLive(true);
         }}
       >
-        <Play aria-hidden fill="currentColor" /> Davom ettirish
+        <Play aria-hidden size={20} fill="currentColor" /> Davom ettirish
       </Button>
-      <Button size="lg" className="w-full" onClick={() => setConfirm(true)}>
+      <Button size="lg" pill className="w-full" onClick={() => setConfirm(true)}>
         Bekor qilish
       </Button>
       <ConfirmDialog
@@ -75,10 +78,13 @@ export default function WorkoutPage() {
 
   if (!player) {
     return (
-      <div className="mx-auto flex min-h-dvh max-w-xl flex-col items-center justify-center gap-4 px-4 text-center">
-        <h1 className="text-2xl font-bold">Faol mashg&apos;ulot yo&apos;q</h1>
-        <p className="text-muted">Bosh sahifadan kunni tanlab &quot;Boshlash&quot;ni bosing.</p>
-        <Link href="/" className="inline-flex min-h-14 items-center rounded-2xl bg-accent px-6 text-lg font-semibold text-accent-ink">
+      <div className="mx-auto flex min-h-dvh max-w-md flex-col items-center justify-center gap-4 px-5 text-center">
+        <h1 className="text-[24px] font-bold tracking-[-0.02em] text-text">Faol mashg&apos;ulot yo&apos;q</h1>
+        <p className="text-[15px] text-muted">Bosh sahifadan kunni tanlab &quot;Boshlash&quot;ni bosing.</p>
+        <Link
+          href="/"
+          className="ios-press inline-flex min-h-[50px] items-center rounded-full bg-[#30d158] px-7 text-[16px] font-semibold text-black shadow-[inset_0_0.5px_0_rgba(255,255,255,0.35)] hover:brightness-105"
+        >
           Bosh sahifa
         </Link>
       </div>

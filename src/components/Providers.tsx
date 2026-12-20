@@ -3,21 +3,13 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { startCloudSync } from "@/lib/cloudSync";
 import { useHydrated, useRehydrateStores } from "@/store/hydration";
-import { useSettings } from "@/store/settings";
 import { FLASH_EVENT } from "@/lib/haptics";
+import { initNativeShell, isNativeApp } from "@/lib/native";
 
 function useThemeSync() {
-  const theme = useSettings((s) => s.settings.theme);
   useEffect(() => {
-    const mq = window.matchMedia("(prefers-color-scheme: light)");
-    const apply = () => {
-      const resolved = theme === "system" ? (mq.matches ? "light" : "dark") : theme;
-      document.documentElement.dataset.theme = resolved;
-    };
-    apply();
-    mq.addEventListener("change", apply);
-    return () => mq.removeEventListener("change", apply);
-  }, [theme]);
+    document.documentElement.dataset.theme = "dark";
+  }, []);
 }
 
 /** Bulutli sinxronlash: store'lar tiklangandan keyin kuzatuv va triggerlar (kod bo'lmasa — faqat o'zgarish vaqti yoziladi). */
@@ -31,9 +23,18 @@ function useCloudSync() {
 
 function useServiceWorker() {
   useEffect(() => {
+    // Capacitor APK ichida barcha fayllar lokal paketlangan — Service Worker kerak emas.
+    if (isNativeApp()) return;
     if (process.env.NODE_ENV !== "production" || !("serviceWorker" in navigator)) return;
     navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(() => {});
   }, []);
+}
+
+function useNativeShell() {
+  const hydrated = useHydrated();
+  useEffect(() => {
+    if (hydrated) void initNativeShell();
+  }, [hydrated]);
 }
 
 function FlashOverlay() {
@@ -61,6 +62,7 @@ function FlashOverlay() {
 export function Providers({ children }: { children: ReactNode }) {
   useRehydrateStores();
   useThemeSync();
+  useNativeShell();
   useServiceWorker();
   useCloudSync();
   return (

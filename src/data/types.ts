@@ -29,6 +29,8 @@ export interface Exercise {
   breathing: string;
   /** Internet bo'lsa: harakat ko'rinishi sifatida takrorlanadigan qisqa demo video (src/data/videos.ts). */
   video?: YouTubeRef;
+  /** Lokal yuklab olingan demo video (public/videos/<id>.mp4) — internetsiz ham lahzada ishlaydi. */
+  localVideo?: string;
   animation: Animation;
 }
 
@@ -120,6 +122,10 @@ export interface Settings {
   theme: "system" | "dark" | "light";
   /** Desktop: chap yon menyu yig'ilgan (faqat ikonkalar) */
   sidebarCollapsed: boolean;
+  /** Android / mobil ilova: Du/Ch/Pa/Sh kunlari eslatma */
+  reminderEnabled: boolean;
+  reminderHour: number; // 0..23
+  reminderMinute: number; // 0..59
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -134,6 +140,9 @@ export const DEFAULT_SETTINGS: Settings = {
   voice: false,
   theme: "system",
   sidebarCollapsed: false,
+  reminderEnabled: false,
+  reminderHour: 19,
+  reminderMinute: 0,
 };
 
 /** Faqat ma'lum kalitlar olinadi (eski, o'chirilgan sozlamalar tashlanadi), yo'qlari — standart. */

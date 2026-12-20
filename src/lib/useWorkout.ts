@@ -12,6 +12,7 @@ import { useSettings } from "@/store/settings";
 import { unlockAudio } from "./audio";
 import { tashkentToday } from "./date";
 import { uid } from "./format";
+import { requestNotificationPermissionOnce } from "./native";
 
 /** Toshkent bo'yicha bugungi sana — faqat brauzerda (statik HTML eskirgan sana ko'rsatmasligi uchun). */
 export function useToday(): { date: string; weekday: number } | null {
@@ -48,6 +49,7 @@ export function useDayPlan(weekday: Weekday) {
 export function useStartWorkout() {
   return useCallback((weekday: Weekday) => {
     unlockAudio();
+    requestNotificationPermissionOnce();
     const { program, customExercises } = useProgram.getState();
     const settings = useSettings.getState().settings;
     const history = useHistory.getState().sessions;

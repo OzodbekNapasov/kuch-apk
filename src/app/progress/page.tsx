@@ -1,10 +1,10 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { AlertTriangle, ChevronLeft, ChevronRight, Trash2 } from "lucide-react";
-import { WEEKDAYS, type SessionLog } from "@/data/types";
+import { AlertTriangle, ChevronLeft, ChevronRight, ChevronsUpDown, Trash2 } from "lucide-react";
+import { WEEKDAYS, dayTitle, type SessionLog } from "@/data/types";
 import { SimpleBars, SimpleLine, TableView } from "@/components/progress/Charts";
-import { Button, Card, Page, PageHeader, Skeleton } from "@/components/ui";
+import { Button, Card, Page, PageHeader, SegmentedControl, Skeleton } from "@/components/ui";
 import { exerciseSeries, formatTrend, weeklyVolume, weightStalled, weightTrendPerWeek } from "@/engine/stats";
 import { DAY_SHORT, MONTH_NAMES, addDays, formatDate, mondayOf } from "@/lib/date";
 import { formatKg } from "@/lib/format";
@@ -14,6 +14,11 @@ import { useHydrated } from "@/store/hydration";
 import { useLookup, useProgram } from "@/store/program";
 
 const shortDate = (d: string) => `${Number(d.slice(8))}.${d.slice(5, 7)}`;
+
+const CHART_MODES = [
+  { value: "max", label: "Eng yaxshi set" },
+  { value: "total", label: "Jami (barcha setlar)" },
+] as const;
 
 function ExerciseChart({ sessions }: { sessions: SessionLog[] }) {
   const lookup = useLookup();
@@ -38,49 +43,35 @@ function ExerciseChart({ sessions }: { sessions: SessionLog[] }) {
 
   return (
     <Card>
-      <h2 className="text-lg font-bold">Mashq bo&apos;yicha natija</h2>
-      <label className="mt-3 block">
+      <h2 className="text-[18px] font-bold tracking-[-0.015em] text-text">Mashq bo&apos;yicha natija</h2>
+      <label className="relative mt-3 block">
         <span className="sr-only">Mashqni tanlang</span>
         <select
-          value={id}
+          value={id ?? ""}
           onChange={(e) => setPicked(e.target.value)}
-          className="min-h-12 w-full rounded-2xl border border-white/10 bg-black/40 px-3 text-base text-text backdrop-blur-md outline-none focus:border-accent"
+          className="min-h-11 w-full appearance-none rounded-[12px] border-[0.5px] border-white/[0.08] bg-[#2c2c2e] pl-3.5 pr-10 text-[15px] font-medium text-text outline-none focus:ring-2 focus:ring-[#30d158]"
         >
           {options.map((o) => (
-            <option key={o} value={o} className="bg-slate-900 text-text">
+            <option key={o} value={o} className="bg-[#1c1c1e] text-text">
               {lookup(o)?.nameUz ?? o}
             </option>
           ))}
         </select>
+        <ChevronsUpDown aria-hidden size={16} className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-muted" />
       </label>
-      <div className="mt-3 grid grid-cols-2 gap-1 rounded-2xl border border-white/10 bg-white/[0.04] p-1 backdrop-blur-md" role="tablist" aria-label="Ko'rsatkich">
-        {(
-          [
-            ["max", "Eng yaxshi set"],
-            ["total", "Jami (barcha setlar)"],
-          ] as const
-        ).map(([k, l]) => (
-          <button
-            key={k}
-            role="tab"
-            aria-selected={mode === k}
-            type="button"
-            onClick={() => setMode(k)}
-            className={`min-h-11 rounded-xl text-sm font-semibold transition ${
-              mode === k ? "glass-btn-accent shadow-[0_0_12px_rgba(34,197,94,0.3)] text-white" : "text-muted hover:text-text hover:bg-white/[0.04]"
-            }`}
-          >
-            {l}
-          </button>
-        ))}
+      <div className="mt-3">
+        <SegmentedControl options={CHART_MODES} value={mode} onChange={setMode} ariaLabel="Ko'rsatkich" />
       </div>
       <div className="mt-3">
         {data.length === 0 ? (
-          <p className="py-10 text-center text-muted">Bu mashq bo&apos;yicha hali natija yo&apos;q.</p>
+          <p className="py-10 text-center text-[14px] text-muted">Bu mashq bo&apos;yicha hali natija yo&apos;q.</p>
         ) : (
           <>
             <SimpleLine data={data} format={(v) => `${v}${unit}`} labelFormat={(l) => formatDate(l, true)} tickFormat={shortDate} />
-            <TableView head={["Sana", mode === "max" ? "Eng yaxshi" : "Jami"]} rows={[...data].reverse().map((d) => [formatDate(d.x, true), `${d.y}${unit}`])} />
+            <TableView
+              head={["Sana", mode === "max" ? "Eng yaxshi" : "Jami"]}
+              rows={[...data].reverse().map((d) => [formatDate(d.x, true), `${d.y}${unit}`])}
+            />
           </>
         )}
       </div>
@@ -107,25 +98,31 @@ function Calendar({ sessions, today }: { sessions: SessionLog[]; today: string }
   return (
     <Card>
       <div className="flex items-center justify-between gap-2">
-        <Button variant="ghost" aria-label="Oldingi oy" onClick={() => setOffset((o) => o - 1)}>
-          <ChevronLeft aria-hidden />
+        <Button variant="ghost" aria-label="Oldingi oy" onClick={() => setOffset((o) => o - 1)} className="px-2.5 text-[#0a84ff]">
+          <ChevronLeft aria-hidden size={20} />
         </Button>
         <div className="text-center">
-          <h2 className="text-lg font-bold">
+          <h2 className="text-[18px] font-bold tracking-[-0.015em] text-text">
             {MONTH_NAMES[m - 1]} {y}
           </h2>
-          <p className="text-sm text-muted">{monthCount} ta mashg&apos;ulot</p>
+          <p className="text-[13px] text-muted">{monthCount} ta mashg&apos;ulot</p>
         </div>
-        <Button variant="ghost" aria-label="Keyingi oy" onClick={() => setOffset((o) => o + 1)} disabled={offset >= 0}>
-          <ChevronRight aria-hidden />
+        <Button
+          variant="ghost"
+          aria-label="Keyingi oy"
+          onClick={() => setOffset((o) => o + 1)}
+          disabled={offset >= 0}
+          className="px-2.5 text-[#0a84ff]"
+        >
+          <ChevronRight aria-hidden size={20} />
         </Button>
       </div>
-      <div className="mt-3 grid grid-cols-7 gap-1 text-center text-xs text-muted">
+      <div className="mt-3 grid grid-cols-7 gap-1 text-center text-[12px] font-medium text-muted">
         {[1, 2, 3, 4, 5, 6, 0].map((d) => (
           <span key={d}>{DAY_SHORT[d]}</span>
         ))}
       </div>
-      <div className="mt-1 grid grid-cols-7 gap-1">
+      <div className="mt-1.5 grid grid-cols-7 gap-1.5">
         {cells.map((d) => {
           const inMonth = d.slice(0, 7) === first.slice(0, 7);
           const list = byDate.get(d) ?? [];
@@ -135,23 +132,27 @@ function Calendar({ sessions, today }: { sessions: SessionLog[]; today: string }
             <div
               key={d}
               aria-label={`${formatDate(d)}${done ? ", bajarildi" : partial ? ", qisman" : ""}`}
-              className={`flex aspect-square items-center justify-center rounded-xl text-sm tabular ${
-                !inMonth ? "opacity-30" : ""
-              } ${done ? "bg-accent font-bold text-accent-ink" : partial ? "border-2 border-accent" : "bg-surface-2"} ${
-                d === today ? "ring-2 ring-text" : ""
-              }`}
+              className={`flex aspect-square items-center justify-center rounded-full text-[13.5px] font-medium tabular ${
+                !inMonth ? "opacity-25" : ""
+              } ${
+                done
+                  ? "bg-[#30d158] font-semibold text-black"
+                  : partial
+                  ? "border-[1.5px] border-[#30d158] text-[#30d158]"
+                  : "bg-[#2c2c2e]/65 text-text"
+              } ${d === today ? "ring-2 ring-white/80 ring-offset-2 ring-offset-[#1c1c1e]" : ""}`}
             >
               {Number(d.slice(8))}
             </div>
           );
         })}
       </div>
-      <p className="mt-2 flex gap-4 text-xs text-muted">
-        <span className="flex items-center gap-1">
-          <span className="inline-block h-3 w-3 rounded bg-accent" /> bajarildi
+      <p className="mt-3 flex gap-4 text-[12px] text-muted">
+        <span className="flex items-center gap-1.5">
+          <span className="inline-block h-2.5 w-2.5 rounded-full bg-[#30d158]" /> bajarildi
         </span>
-        <span className="flex items-center gap-1">
-          <span className="inline-block h-3 w-3 rounded border-2 border-accent" /> qisman
+        <span className="flex items-center gap-1.5">
+          <span className="inline-block h-2.5 w-2.5 rounded-full border-[1.5px] border-[#30d158]" /> qisman
         </span>
       </p>
     </Card>
@@ -167,8 +168,8 @@ function Volume({ sessions, today }: { sessions: SessionLog[]; today: string }) 
   const data = weeklyVolume(mainOnly, today, 8).map((w) => ({ x: w.week, y: w.sets }));
   return (
     <Card>
-      <h2 className="text-lg font-bold">Haftalik hajm (jami setlar)</h2>
-      <p className="mb-2 text-sm text-muted">Oxirgi 8 hafta, cho&apos;zilishsiz</p>
+      <h2 className="text-[18px] font-bold tracking-[-0.015em] text-text">Haftalik hajm (jami setlar)</h2>
+      <p className="mb-2 mt-0.5 text-[13px] text-muted">Oxirgi 8 hafta, cho&apos;zilishsiz</p>
       <SimpleBars data={data} format={(v) => `${v} set`} labelFormat={(l) => `${formatDate(l)} haftasi`} tickFormat={shortDate} />
       <TableView head={["Hafta", "Setlar"]} rows={[...data].reverse().map((d) => [`${formatDate(d.x)} haftasi`, d.y])} />
     </Card>
@@ -202,31 +203,31 @@ function BodyWeight({ today }: { today: string }) {
 
   return (
     <Card>
-      <h2 className="text-lg font-bold">Tana vazni</h2>
+      <h2 className="text-[18px] font-bold tracking-[-0.015em] text-text">Tana vazni</h2>
       {trend != null && (
-        <p className="mt-1 text-sm text-muted">
-          Oxirgi 4 hafta: <span className="font-bold text-text">{formatTrend(trend)}</span>
+        <p className="mt-1 text-[13.5px] text-muted">
+          Oxirgi 4 hafta: <span className="font-semibold text-text tabular">{formatTrend(trend)}</span>
         </p>
       )}
       {stalled && (
-        <p className="mt-3 flex gap-2 rounded-2xl bg-warn-soft p-3 text-sm text-warn" role="alert">
-          <AlertTriangle aria-hidden className="shrink-0" size={18} />
+        <p className="mt-3 flex gap-2 rounded-[14px] bg-[#ff9f0a]/14 px-3.5 py-2.5 text-[13.5px] text-[#ff9f0a]" role="alert">
+          <AlertTriangle aria-hidden className="mt-0.5 shrink-0" size={17} />
           Vazn o&apos;smayapti — kunlik ovqatni biroz ko&apos;paytirish kerak bo&apos;lishi mumkin.
         </p>
       )}
-      <form onSubmit={submit} className="mt-3 grid grid-cols-[1fr_1fr_auto] gap-2">
-        <label>
-          <span className="mb-1 block text-xs text-muted">Sana</span>
+      <form onSubmit={submit} className="mt-3 grid grid-cols-2 gap-2 min-[460px]:grid-cols-[1fr_1fr_auto]">
+        <label className="min-w-0">
+          <span className="mb-1 block text-[12px] font-medium text-muted">Sana</span>
           <input
             type="date"
             value={date}
             max={today}
             onChange={(e) => setDate(e.target.value)}
-            className="min-h-12 w-full min-w-0 rounded-2xl border border-border bg-surface-2 px-2 text-base"
+            className="min-h-11 w-full min-w-0 rounded-[12px] bg-[#2c2c2e] px-2.5 text-[15px] text-text outline-none focus:ring-2 focus:ring-[#30d158]"
           />
         </label>
-        <label>
-          <span className="mb-1 block text-xs text-muted">kg</span>
+        <label className="min-w-0">
+          <span className="mb-1 block text-[12px] font-medium text-muted">kg</span>
           <input
             type="number"
             inputMode="decimal"
@@ -235,21 +236,21 @@ function BodyWeight({ today }: { today: string }) {
             max="250"
             value={kg}
             onChange={(e) => setKg(e.target.value)}
-            className="min-h-12 w-full min-w-0 rounded-2xl border border-border bg-surface-2 px-3 text-base tabular"
+            className="min-h-11 w-full min-w-0 rounded-[12px] bg-[#2c2c2e] px-3 text-[15px] text-text tabular outline-none focus:ring-2 focus:ring-[#30d158]"
           />
         </label>
-        <Button type="submit" variant="primary" className="self-end">
+        <Button type="submit" variant="primary" className="col-span-2 self-end min-[460px]:col-span-1">
           Saqlash
         </Button>
       </form>
       {error && (
-        <p className="mt-2 text-sm text-danger" role="alert">
+        <p className="mt-2 text-[13px] text-[#ff453a]" role="alert">
           {error}
         </p>
       )}
       <div className="mt-4">
         {logs.length < 2 ? (
-          <p className="py-6 text-center text-muted">Grafik uchun kamida 2 ta o&apos;lchov kiriting.</p>
+          <p className="py-6 text-center text-[14px] text-muted">Grafik uchun kamida 2 ta o&apos;lchov kiriting.</p>
         ) : (
           <SimpleLine
             data={logs.map((l) => ({ x: l.date, y: l.kg }))}
@@ -262,21 +263,24 @@ function BodyWeight({ today }: { today: string }) {
         )}
       </div>
       {logs.length > 0 && (
-        <details className="mt-2 text-sm">
-          <summary className="min-h-11 cursor-pointer py-2 text-muted">Barcha o&apos;lchovlar ({logs.length})</summary>
-          <ul>
+        <details className="group mt-2 text-[14px]">
+          <summary className="flex min-h-10 cursor-pointer items-center justify-between py-2 font-medium text-[#0a84ff]">
+            <span>Barcha o&apos;lchovlar ({logs.length})</span>
+            <ChevronRight aria-hidden size={16} className="text-muted transition-transform duration-200 group-open:rotate-90" />
+          </summary>
+          <ul className="divide-y-[0.5px] divide-border">
             {[...logs].reverse().map((l) => (
-              <li key={l.date} className="flex items-center justify-between border-t border-border py-1">
-                <span>{formatDate(l.date, true)}</span>
+              <li key={l.date} className="flex items-center justify-between py-1.5">
+                <span className="text-text">{formatDate(l.date, true)}</span>
                 <span className="flex items-center gap-2">
-                  <span className="font-bold tabular">{formatKg(l.kg)}</span>
+                  <span className="font-semibold text-text tabular">{formatKg(l.kg)}</span>
                   <button
                     type="button"
                     aria-label={`${formatDate(l.date)} o'lchovini o'chirish`}
                     onClick={() => deleteWeight(l.date)}
-                    className="flex h-11 w-11 items-center justify-center rounded-xl text-muted hover:text-danger"
+                    className="ios-press flex h-9 w-9 items-center justify-center rounded-[10px] text-muted hover:bg-[#ff453a]/14 hover:text-[#ff453a]"
                   >
-                    <Trash2 aria-hidden size={18} />
+                    <Trash2 aria-hidden size={16} />
                   </button>
                 </span>
               </li>
@@ -292,42 +296,61 @@ function History({ sessions }: { sessions: SessionLog[] }) {
   const program = useProgram((s) => s.program);
   const deleteSession = useHistory((s) => s.deleteSession);
   const [confirmId, setConfirmId] = useState<string | null>(null);
+  const [limit, setLimit] = useState(20);
   if (!sessions.length) return null;
+  const reversed = [...sessions].reverse();
+  const visible = reversed.slice(0, limit);
   return (
     <Card>
-      <h2 className="text-lg font-bold">Tarix</h2>
-      <ul className="mt-2">
-        {[...sessions]
-          .reverse()
-          .slice(0, 20)
-          .map((s) => (
-            <li key={s.id} className="flex items-center justify-between gap-2 border-t border-border py-2">
-              <span className="min-w-0">
-                <span className="block font-medium">{program[s.weekday]?.title ?? "Mashg'ulot"}</span>
-                <span className="block text-sm text-muted">
-                  {formatDate(s.date, true)} · {Math.round((s.endedAt - s.startedAt) / 60000)} daq · {s.sets.length} set
-                  {s.rpe ? ` · RPE ${s.rpe}` : ""}
-                  {!s.completed ? " · qisman" : ""}
-                </span>
-                {s.note && <span className="block text-sm italic text-muted">“{s.note}”</span>}
+      <h2 className="text-[18px] font-bold tracking-[-0.015em] text-text">Tarix</h2>
+      <ul className="mt-2 divide-y-[0.5px] divide-border">
+        {visible.map((s) => (
+          <li key={s.id} className="flex items-center justify-between gap-2 py-2.5">
+            <span className="min-w-0">
+              <span className="block text-[15px] font-semibold text-text">
+                {program[s.weekday] ? dayTitle(program[s.weekday]) : "Mashg'ulot"}
               </span>
-              {confirmId === s.id ? (
-                <Button variant="danger" onClick={() => deleteSession(s.id)}>
+              <span className="block text-[13px] text-muted tabular">
+                {formatDate(s.date, true)} · {Math.round((s.endedAt - s.startedAt) / 60000)} daq · {s.sets.length} set
+                {s.rpe ? ` · RPE ${s.rpe}` : ""}
+                {!s.completed ? " · qisman" : ""}
+              </span>
+              {s.note && <span className="mt-0.5 block text-[13px] italic text-[#aeaeb2]">“{s.note}”</span>}
+            </span>
+            {confirmId === s.id ? (
+              <div className="flex shrink-0 items-center gap-1.5">
+                <Button variant="ghost" onClick={() => setConfirmId(null)} className="min-h-9 px-3 text-[13px]">
+                  Bekor
+                </Button>
+                <Button
+                  variant="danger"
+                  onClick={() => {
+                    deleteSession(s.id);
+                    setConfirmId(null);
+                  }}
+                  className="min-h-9 px-3 text-[13px]"
+                >
                   O&apos;chirish
                 </Button>
-              ) : (
-                <button
-                  type="button"
-                  aria-label="Mashg'ulotni o'chirish"
-                  onClick={() => setConfirmId(s.id)}
-                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-muted"
-                >
-                  <Trash2 aria-hidden size={18} />
-                </button>
-              )}
-            </li>
-          ))}
+              </div>
+            ) : (
+              <button
+                type="button"
+                aria-label="Mashg'ulotni o'chirish"
+                onClick={() => setConfirmId(s.id)}
+                className="ios-press flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] text-muted hover:bg-[#ff453a]/14 hover:text-[#ff453a]"
+              >
+                <Trash2 aria-hidden size={16} />
+              </button>
+            )}
+          </li>
+        ))}
       </ul>
+      {reversed.length > limit && (
+        <Button className="mt-3 w-full" onClick={() => setLimit((n) => n + 20)}>
+          Ko&apos;proq ko&apos;rsatish ({reversed.length - limit} ta qoldi)
+        </Button>
+      )}
     </Card>
   );
 }
@@ -346,7 +369,7 @@ export default function ProgressPage() {
           <Skeleton className="h-72" />
         </div>
       ) : (
-        <div className="grid grid-cols-1 items-start gap-4 px-4 lg:grid-cols-2">
+        <div className="grid grid-cols-1 items-start gap-4 px-4 pb-8 lg:grid-cols-2">
           <ExerciseChart sessions={sessions} />
           <Calendar sessions={sessions} today={today.date} />
           <Volume sessions={sessions} today={today.date} />
@@ -357,4 +380,3 @@ export default function ProgressPage() {
     </Page>
   );
 }
-

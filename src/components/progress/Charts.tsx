@@ -1,6 +1,7 @@
 "use client";
 
 import type { ComponentProps, ReactNode } from "react";
+import { ChevronRight } from "lucide-react";
 import {
   Bar,
   BarChart,
@@ -15,13 +16,13 @@ import {
 } from "recharts";
 import type { NameType, ValueType } from "recharts/types/component/DefaultTooltipContent";
 
-const AXIS = { stroke: "var(--muted)", fontSize: 12, tickLine: false, axisLine: false } as const;
+const AXIS = { stroke: "#8e8e93", fontSize: 12, tickLine: false, axisLine: false } as const;
 
 function TipBox({ title, value }: { title: string; value: string }) {
   return (
-    <div className="rounded-xl border border-border bg-surface px-3 py-2 text-sm shadow-lg">
+    <div className="rounded-[12px] border-[0.5px] border-white/[0.14] bg-[#2c2c2e]/95 px-3 py-2 text-[13px] shadow-[0_8px_24px_rgba(0,0,0,0.5)] backdrop-blur-xl">
       <div className="text-muted">{title}</div>
-      <div className="font-bold tabular">{value}</div>
+      <div className="font-semibold text-text tabular">{value}</div>
     </div>
   );
 }
@@ -38,7 +39,7 @@ export interface Point {
   y: number;
 }
 
-/** Bitta seriyali chiziqli grafik (sarlavha seriyani nomlaydi — legend kerak emas). */
+/** Bitta seriyali chiziqli grafik (Apple Health uslubi). */
 export function SimpleLine({
   data,
   format,
@@ -58,20 +59,20 @@ export function SimpleLine({
     <div className="h-56 w-full">
       <ResponsiveContainer width="100%" height="100%">
         <LineChart data={data} margin={{ top: 8, right: 12, bottom: 0, left: -12 }}>
-          <CartesianGrid vertical={false} stroke="var(--border)" strokeDasharray="0" opacity={0.6} />
+          <CartesianGrid vertical={false} stroke="rgba(255, 255, 255, 0.08)" strokeDasharray="0" />
           <XAxis dataKey="x" {...AXIS} tickFormatter={tickFormat} minTickGap={24} />
           <YAxis {...AXIS} width={44} domain={domain ?? ["auto", "auto"]} allowDecimals tickFormatter={yTickFormat} />
           <Tooltip
             content={makeTip(format, labelFormat)}
-            cursor={{ stroke: "var(--muted)", strokeDasharray: "4 4" }}
+            cursor={{ stroke: "#8e8e93", strokeDasharray: "3 3", strokeOpacity: 0.6 }}
           />
           <Line
             type="monotone"
             dataKey="y"
-            stroke="var(--chart)"
-            strokeWidth={2}
-            dot={{ r: 4, fill: "var(--chart)", stroke: "var(--surface)", strokeWidth: 2 }}
-            activeDot={{ r: 6, fill: "var(--chart)", stroke: "var(--surface)", strokeWidth: 2 }}
+            stroke="#30d158"
+            strokeWidth={2.5}
+            dot={{ r: 4, fill: "#30d158", stroke: "#1c1c1e", strokeWidth: 2 }}
+            activeDot={{ r: 6, fill: "#30d158", stroke: "#1c1c1e", strokeWidth: 2 }}
             isAnimationActive={false}
           />
         </LineChart>
@@ -94,12 +95,12 @@ export function SimpleBars({
   return (
     <div className="h-48 w-full">
       <ResponsiveContainer width="100%" height="100%">
-        <BarChart data={data} margin={{ top: 8, right: 12, bottom: 0, left: -12 }} barCategoryGap={4}>
-          <CartesianGrid vertical={false} stroke="var(--border)" opacity={0.6} />
+        <BarChart data={data} margin={{ top: 8, right: 12, bottom: 0, left: -12 }} barCategoryGap={6}>
+          <CartesianGrid vertical={false} stroke="rgba(255, 255, 255, 0.08)" />
           <XAxis dataKey="x" {...AXIS} tickFormatter={tickFormat} interval="preserveStartEnd" />
           <YAxis {...AXIS} width={44} allowDecimals={false} />
-          <Tooltip content={makeTip(format, labelFormat)} cursor={{ fill: "var(--surface-2)" }} />
-          <Bar dataKey="y" fill="var(--chart)" radius={[4, 4, 0, 0]} maxBarSize={36} isAnimationActive={false} />
+          <Tooltip content={makeTip(format, labelFormat)} cursor={{ fill: "rgba(255, 255, 255, 0.05)" }} />
+          <Bar dataKey="y" fill="#30d158" radius={[6, 6, 0, 0]} maxBarSize={32} isAnimationActive={false} />
         </BarChart>
       </ResponsiveContainer>
     </div>
@@ -110,20 +111,23 @@ export function SimpleBars({
 export function TableView({ rows, head }: { rows: [string, ReactNode][]; head: [string, string] }) {
   if (!rows.length) return null;
   return (
-    <details className="mt-2 text-sm">
-      <summary className="min-h-11 cursor-pointer py-2 text-muted">Jadval ko&apos;rinishi</summary>
+    <details className="group mt-2 text-[14px]">
+      <summary className="flex min-h-10 cursor-pointer items-center justify-between py-2 font-medium text-[#0a84ff]">
+        <span>Jadval ko&apos;rinishi</span>
+        <ChevronRight aria-hidden size={16} className="text-muted transition-transform duration-200 group-open:rotate-90" />
+      </summary>
       <table className="w-full">
         <thead>
-          <tr className="text-left text-muted">
-            <th className="py-1 font-medium">{head[0]}</th>
-            <th className="py-1 text-right font-medium">{head[1]}</th>
+          <tr className="text-left text-[13px] text-muted">
+            <th className="py-1.5 font-medium">{head[0]}</th>
+            <th className="py-1.5 text-right font-medium">{head[1]}</th>
           </tr>
         </thead>
         <tbody>
           {rows.map(([a, b], i) => (
-            <tr key={i} className="border-t border-border">
-              <td className="py-1.5">{a}</td>
-              <td className="py-1.5 text-right tabular">{b}</td>
+            <tr key={i} className="border-t-[0.5px] border-border">
+              <td className="py-2 text-text">{a}</td>
+              <td className="py-2 text-right font-medium text-text tabular">{b}</td>
             </tr>
           ))}
         </tbody>

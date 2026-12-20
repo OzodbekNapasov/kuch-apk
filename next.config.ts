@@ -5,6 +5,9 @@ const nextConfig: NextConfig = {
   // Offline (PWA) uchun `out/` papkasi service worker tomonidan to'liq precache qilinadi.
   output: "export",
   images: { unoptimized: true },
+  experimental: {
+    agentUpgrade: "security",
+  },
   turbopack: {
     rules: {
       "*.css": {

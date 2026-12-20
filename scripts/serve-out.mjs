@@ -19,6 +19,8 @@ const TYPES = {
   ".svg": "image/svg+xml",
   ".png": "image/png",
   ".jpg": "image/jpeg",
+  ".mp4": "video/mp4",
+  ".webm": "video/webm",
   ".ico": "image/x-icon",
   ".woff2": "font/woff2",
 };
@@ -35,21 +37,31 @@ function getCacheControl(filePath) {
     // Next.js hashed assetlar hech qachon o'zgarmaydi
     return "public, max-age=31536000, immutable";
   }
-  if (norm.includes("/exercises/") || norm.includes("/icons/")) {
-    // Rasmlar va ikonkalarni uzoqroq keshlaymiz
+  if (norm.includes("/exercises/") || norm.includes("/icons/") || norm.includes("/videos/")) {
+    // Rasmlar, ikonkalar va lokal videolarni uzoqroq keshlaymiz
     return "public, max-age=604800, stale-while-revalidate=86400";
   }
-  if (norm.endsWith(".html") || norm.endsWith(".json")) {
-    // HTML va JSON tezkor yangilanadigan lekin keshlanadigan
-    return "public, max-age=3600, stale-while-revalidate=86400";
+  if (norm.endsWith(".html")) {
+    // HTML har safar ETag bo'yicha tekshiriladi — build yangilansa darhol yangi versiya ochiladi
+    return "no-cache";
+  }
+  if (norm.endsWith(".json")) {
+    return "public, max-age=300, stale-while-revalidate=3600";
   }
   return "public, max-age=86400";
 }
 
 async function resolve(urlPath) {
-  const clean = path.normalize(decodeURIComponent(urlPath)).replace(/^([/\\])+/, "");
+  let decoded;
+  try {
+    decoded = decodeURIComponent(urlPath);
+  } catch {
+    return null;
+  }
+  const clean = path.normalize(decoded).replace(/^([/\\])+/, "");
   const base = path.join(ROOT, clean);
-  if (!base.startsWith(ROOT)) return null;
+  const rel = path.relative(ROOT, base);
+  if (rel.startsWith("..") || path.isAbsolute(rel)) return null;
   for (const c of [base, `${base}.html`, path.join(base, "index.html")]) {
     try {
       if ((await fs.stat(c)).isFile()) return c;
@@ -61,8 +73,9 @@ async function resolve(urlPath) {
 }
 
 async function getFileData(filePath) {
+  const { mtimeMs } = await fs.stat(filePath);
   let cached = fileCache.get(filePath);
-  if (cached) return cached;
+  if (cached && cached.mtimeMs === mtimeMs) return cached;
 
   const raw = await fs.readFile(filePath);
   const ext = path.extname(filePath);
@@ -80,7 +93,7 @@ async function getFileData(filePath) {
     }
   }
 
-  cached = { raw, gzip, contentType, cacheControl, etag };
+  cached = { mtimeMs, raw, gzip, contentType, cacheControl, etag };
   fileCache.set(filePath, cached);
   return cached;
 }
@@ -104,6 +117,33 @@ http
         return;
       }
 
+      // Video uchun HTTP Range (206 Partial Content) — Chrome/Safari sikl va qidirishda shart
+      const rangeHeader = req.headers.range;
+      if (rangeHeader && status === 200 && data.contentType.startsWith("video/")) {
+        const total = data.raw.length;
+        const m = /^bytes=(\d*)-(\d*)$/.exec(rangeHeader);
+        if (m) {
+          const start = m[1] ? Number(m[1]) : 0;
+          const end = m[2] ? Math.min(Number(m[2]), total - 1) : total - 1;
+          if (start >= 0 && start <= end && start < total) {
+            const chunk = data.raw.subarray(start, end + 1);
+            res.writeHead(206, {
+              "Content-Type": data.contentType,
+              "Cache-Control": data.cacheControl,
+              ETag: data.etag,
+              "Accept-Ranges": "bytes",
+              "Content-Range": `bytes ${start}-${end}/${total}`,
+              "Content-Length": chunk.length,
+            });
+            res.end(chunk);
+            return;
+          }
+          res.writeHead(416, { "Content-Range": `bytes */${total}` });
+          res.end();
+          return;
+        }
+      }
+
       // Gzip siqishni tekshirish
       const acceptEncoding = req.headers["accept-encoding"] ?? "";
       const canGzip = Boolean(data.gzip && acceptEncoding.includes("gzip"));
@@ -112,6 +152,8 @@ http
         "Content-Type": data.contentType,
         "Cache-Control": data.cacheControl,
         ETag: data.etag,
+        ...(data.contentType.startsWith("video/") ? { "Accept-Ranges": "bytes" } : {}),
+        ...(data.gzip ? { Vary: "Accept-Encoding" } : {}),
       };
 
       if (canGzip) {

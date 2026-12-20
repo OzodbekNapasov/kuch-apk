@@ -1,11 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Cloud, CloudOff, Copy, Eye, EyeOff, RefreshCw } from "lucide-react";
+import { Check, ChevronRight, Cloud, CloudOff, Copy, Eye, EyeOff, RefreshCw } from "lucide-react";
 import { disableSync, enableSync, joinSync, syncNow } from "@/lib/cloudSync";
 import { formatSyncCode, generateSyncCode, isSyncCode, normalizeSyncCode } from "@/lib/syncCode";
 import { useSync, type SyncStatus } from "@/store/sync";
-import { Button, Card, ConfirmDialog } from "./ui";
+import { Button, Card, ConfirmDialog, IosIconBadge } from "./ui";
 
 /** "29.10, 22:02" (Toshkent vaqti) */
 const time = (ms: number) =>
@@ -16,27 +16,28 @@ const time = (ms: number) =>
 function statusText(status: SyncStatus, lastSyncedAt: number | null, error: string | null): { text: string; tone: string } {
   switch (status) {
     case "off":
-      return { text: "O'chiq — ma'lumotlar faqat shu qurilmada", tone: "text-muted" };
+      return { text: "O'chiq — faqat shu qurilmada", tone: "text-muted" };
     case "syncing":
       return { text: "Sinxronlanmoqda…", tone: "text-muted" };
     case "ok":
-      return { text: `Saqlandi${lastSyncedAt ? ` · ${time(lastSyncedAt)}` : ""}`, tone: "text-accent-text" };
+      return { text: `Saqlandi${lastSyncedAt ? ` · ${time(lastSyncedAt)}` : ""}`, tone: "text-[#30d158]" };
     case "offline":
-      return { text: "Internet yo'q — ulanganda o'zi sinxronlanadi", tone: "text-warn" };
+      return { text: "Internet yo'q — ulanganda sinxronlanadi", tone: "text-[#ff9f0a]" };
     case "error":
-      return { text: error ?? "Xatolik", tone: "text-danger" };
+      return { text: error ?? "Xatolik", tone: "text-[#ff453a]" };
     default:
       return { text: lastSyncedAt ? `Oxirgi sinxronlash · ${time(lastSyncedAt)}` : "Kutilmoqda…", tone: "text-muted" };
   }
 }
 
-/** Sozlamalar: bulutli saqlash (Vercel) — yoqish, boshqa qurilma kodini kiritish, kodni ko'rsatish, o'chirish. */
+/** Sozlamalar: bulutli saqlash (iCloud uslubida) — yoqish, boshqa qurilma kodini kiritish, kodni ko'rsatish, o'chirish. */
 export function CloudSyncCard() {
   const { code, status, lastSyncedAt, error } = useSync();
   const [draft, setDraft] = useState("");
   const [draftError, setDraftError] = useState("");
   const [joinCode, setJoinCode] = useState<string | null>(null);
   const [confirmOff, setConfirmOff] = useState(false);
+  const [confirmNewCode, setConfirmNewCode] = useState(false);
   const [shown, setShown] = useState(false);
   const [copied, setCopied] = useState(false);
   const st = statusText(status, lastSyncedAt, error);
@@ -58,34 +59,36 @@ export function CloudSyncCard() {
       setCopied(true);
       window.setTimeout(() => setCopied(false), 2000);
     } catch {
-      setShown(true); // nusxalab bo'lmasa — kodni ko'rsatamiz, qo'lda ko'chirib olinadi
+      setShown(true);
     }
   };
 
   return (
-    <Card className="lg:col-span-2">
-      <div className="flex items-start justify-between gap-3">
-        <h2 className="flex items-center gap-2 text-lg font-bold">
-          {code ? <Cloud aria-hidden size={20} className="text-accent-text" /> : <CloudOff aria-hidden size={20} className="text-muted" />}
-          Bulutda saqlash
-        </h2>
-        <p className={`text-right text-sm font-medium ${st.tone}`} role="status">
+    <Card>
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <IosIconBadge tone={code ? "blue" : "gray"}>
+            {code ? <Cloud size={16} strokeWidth={2.2} /> : <CloudOff size={16} strokeWidth={2.2} />}
+          </IosIconBadge>
+          <span className="text-[16px] font-semibold text-text">Bulutda saqlash</span>
+        </div>
+        <p className={`text-right text-[13px] font-medium ${st.tone}`} role="status">
           {st.text}
         </p>
       </div>
 
       {!code ? (
-        <div className="mt-2 space-y-4">
-          <p className="text-sm text-muted">
+        <div className="mt-3.5 space-y-4">
+          <p className="text-[14px] leading-relaxed text-muted">
             Mashg&apos;ulotlar tarixi, dastur, sozlamalar va baholar Vercel&apos;da (private) saqlanadi. Telefon va kompyuter bitta kod
             bilan bir xil ma&apos;lumotni ko&apos;radi; brauzer tozalansa ham yo&apos;qolmaydi. Internet bo&apos;lmasa ilova oddiy ishlayveradi.
           </p>
           <Button variant="primary" className="w-full sm:w-auto" onClick={() => void enableSync(generateSyncCode())}>
-            <Cloud aria-hidden size={18} /> Bulutda saqlashni yoqish
+            <Cloud aria-hidden size={17} /> Bulutda saqlashni yoqish
           </Button>
-          <div className="border-t border-white/10 pt-4">
+          <div className="border-t-[0.5px] border-border pt-4">
             <label className="block">
-              <span className="mb-2 block text-sm font-medium">Boshqa qurilmada yoqilganmi? O&apos;sha kodni kiriting:</span>
+              <span className="mb-2 block text-[14px] font-medium text-text">Boshqa qurilmada yoqilganmi? O&apos;sha kodni kiriting:</span>
               <div className="flex flex-col gap-2 sm:flex-row">
                 <input
                   value={draft}
@@ -94,7 +97,7 @@ export function CloudSyncCard() {
                   autoCapitalize="characters"
                   spellCheck={false}
                   placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX"
-                  className="min-h-12 w-full rounded-2xl border border-border bg-surface-2 px-3 font-mono text-base tracking-wider"
+                  className="min-h-11 w-full rounded-[12px] bg-[#2c2c2e] px-3.5 font-mono text-[14px] tracking-wider text-text placeholder:text-muted outline-none focus:ring-2 focus:ring-[#0a84ff]"
                 />
                 <Button onClick={tryJoin} className="shrink-0">
                   Ulash
@@ -102,47 +105,53 @@ export function CloudSyncCard() {
               </div>
             </label>
             {draftError && (
-              <p className="mt-2 text-sm text-danger" role="alert">
+              <p className="mt-2 text-[13px] text-[#ff453a]" role="alert">
                 {draftError}
               </p>
             )}
           </div>
         </div>
       ) : (
-        <div className="mt-2 space-y-4">
+        <div className="mt-3.5 space-y-4">
           <div>
-            <p className="mb-2 text-sm font-medium">Sinxronlash kodi — ikkinchi qurilmada shu yerga kiriting:</p>
+            <p className="mb-2 text-[14px] font-medium text-text">Sinxronlash kodi — ikkinchi qurilmada shu yerga kiriting:</p>
             <div className="flex flex-wrap items-center gap-2">
-              <code className="min-h-12 flex-1 rounded-2xl border border-border bg-surface-2 px-3 py-3 font-mono text-sm tracking-wider break-all sm:text-base">
+              <code className="min-h-11 flex-1 rounded-[12px] bg-[#2c2c2e] px-3.5 py-2.5 font-mono text-[13.5px] tracking-wider text-text break-all sm:text-[14px]">
                 {shown ? formatSyncCode(code) : formatSyncCode(code).replace(/[A-Z2-7]/g, "•")}
               </code>
-              <Button variant="ghost" onClick={() => setShown((v) => !v)} aria-label={shown ? "Kodni yashirish" : "Kodni ko'rsatish"}>
-                {shown ? <EyeOff aria-hidden size={18} /> : <Eye aria-hidden size={18} />}
+              <Button variant="secondary" onClick={() => setShown((v) => !v)} aria-label={shown ? "Kodni yashirish" : "Kodni ko'rsatish"}>
+                {shown ? <EyeOff aria-hidden size={17} /> : <Eye aria-hidden size={17} />}
               </Button>
-              <Button variant="ghost" onClick={() => void copy()}>
-                {copied ? <Check aria-hidden size={18} /> : <Copy aria-hidden size={18} />} {copied ? "Nusxalandi" : "Nusxa olish"}
+              <Button variant="secondary" onClick={() => void copy()}>
+                {copied ? <Check aria-hidden size={17} className="text-[#30d158]" /> : <Copy aria-hidden size={17} />}{" "}
+                {copied ? "Nusxalandi" : "Nusxa olish"}
               </Button>
             </div>
-            <p className="mt-2 text-xs text-muted">
+            <p className="mt-2 text-[12px] leading-relaxed text-muted">
               Kod — ma&apos;lumotlaringiz kaliti: uni hech kimga bermang. Kod yo&apos;qolsa, bulutdagi nusxaga kirib bo&apos;lmaydi (shu qurilmadagi
               ma&apos;lumot qoladi).
             </p>
           </div>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             <Button onClick={() => void syncNow()} disabled={status === "syncing"}>
-              <RefreshCw aria-hidden size={18} className={status === "syncing" ? "animate-spin" : ""} /> Hozir sinxronlash
+              <RefreshCw aria-hidden size={17} className={status === "syncing" ? "animate-spin" : ""} /> Hozir sinxronlash
             </Button>
-            <Button variant="ghost" onClick={() => setConfirmOff(true)}>
-              <CloudOff aria-hidden size={18} /> Shu qurilmada o&apos;chirish
+            <Button variant="danger" onClick={() => setConfirmOff(true)}>
+              <CloudOff aria-hidden size={17} /> Shu qurilmada o&apos;chirish
             </Button>
           </div>
-          <div className="border-t border-white/10 pt-3">
-            <details className="text-sm">
-              <summary className="cursor-pointer text-muted hover:text-text font-medium py-1">
-                Boshqa kodga almashtirish yoki yangi kod yaratish
+          <div className="border-t-[0.5px] border-border pt-3">
+            <details className="group text-[14px]">
+              <summary className="flex cursor-pointer items-center justify-between py-1 font-medium text-[#0a84ff] hover:opacity-85">
+                <span>Boshqa kodga almashtirish yoki yangi kod yaratish</span>
+                <ChevronRight
+                  aria-hidden
+                  size={16}
+                  className="shrink-0 text-muted transition-transform duration-200 group-open:rotate-90"
+                />
               </summary>
               <div className="mt-3 space-y-3">
-                <Button variant="secondary" className="w-full sm:w-auto" onClick={() => void enableSync(generateSyncCode())}>
+                <Button variant="secondary" className="w-full sm:w-auto" onClick={() => setConfirmNewCode(true)}>
                   Yangi tasodifiy kod yaratish
                 </Button>
                 <div className="flex flex-col gap-2 sm:flex-row">
@@ -153,13 +162,13 @@ export function CloudSyncCard() {
                     autoCapitalize="characters"
                     spellCheck={false}
                     placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX"
-                    className="min-h-12 w-full rounded-2xl border border-border bg-surface-2 px-3 font-mono text-base tracking-wider"
+                    className="min-h-11 w-full rounded-[12px] bg-[#2c2c2e] px-3.5 font-mono text-[14px] tracking-wider text-text placeholder:text-muted outline-none focus:ring-2 focus:ring-[#0a84ff]"
                   />
                   <Button onClick={tryJoin} className="shrink-0">
                     Kodni ulash
                   </Button>
                 </div>
-                {draftError && <p className="text-sm text-danger">{draftError}</p>}
+                {draftError && <p className="text-[13px] text-[#ff453a]">{draftError}</p>}
               </div>
             </details>
           </div>
@@ -188,6 +197,18 @@ export function CloudSyncCard() {
         onConfirm={() => {
           disableSync();
           setConfirmOff(false);
+        }}
+      />
+      <ConfirmDialog
+        open={confirmNewCode}
+        title="Yangi tasodifiy kod yaratilsinmi?"
+        message="Joriy kod yangisiga almashtiriladi. Agar eski kodni nusxalab olmagan bo'lsangiz, undagi bulut nusxasiga qayta kira olmaysiz."
+        confirmLabel="Yaratish"
+        danger
+        onCancel={() => setConfirmNewCode(false)}
+        onConfirm={() => {
+          setConfirmNewCode(false);
+          void enableSync(generateSyncCode());
         }}
       />
     </Card>
