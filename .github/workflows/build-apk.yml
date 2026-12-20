@@ -16,6 +16,8 @@ jobs:
   build-apk:
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    permissions:
+      contents: write
 
     steps:
       - name: Checkout repository
@@ -66,3 +68,13 @@ jobs:
           name: Kuch-android-apk
           path: Kuch.apk
           retention-days: 30
+
+      - name: Publish Kuch.apk to GitHub Releases (direct download)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if gh release view latest >/dev/null 2>&1; then
+            gh release upload latest Kuch.apk --clobber
+          else
+            gh release create latest Kuch.apk --title "Kuch Android APK" --notes "Kuch — 100% offline uy mashg'ulotlari ilovasi (41 ta mashq videosi bilan)."
+          fi
